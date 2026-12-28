@@ -1,0 +1,222 @@
+# tiktok.js — Direct TikTok Scraper
+
+Scraper TikTok **langsung ke `tiktok.com`**, tanpa TikWM, tanpa mirror pihak ketiga, tanpa Chromium, dan tanpa login/akun. Cocok dipakai manual lewat CLI maupun diintegrasikan ke bot Node.js.
+
+**Author:** AvarynDev
+
+## Features
+
+- `--search <kata kunci>` — cari video teratas + metadata lengkap
+- `-u, --users <nama>` — cari akun teratas beserta `id` dan `secUid`
+- `--user <nama>` — ambil **1 profil** dari hasil pencarian nama (tanpa `@`)
+- `-s, --stalk <@user|id|secUid>` — profil lengkap + statistik (20 field, tanpa array `videos` dan tanpa timestamp)
+- `-m` / detail URL — metadata video saja tanpa mengunduh
+- `--download <url|id>` — unduh MP4 dari `playAddr` resmi (tanpa crop / tanpa pemrosesan ulang)
+- Mendukung short link `vm.tiktok.com`, `vt.tiktok.com`, `m.tiktok.com`, `lite.tiktok.com`, dan `tiktok.com/t/...`
+- Antrean **async** (tidak memblokir event loop bot) + cache sesi & cache profil otomatis
+
+## Installation
+
+### Requirements
+
+| Kebutuhan | Versi / Catatan |
+| --- | --- |
+| **Node.js** | 18+ (dipakai CLI `tiktok.js`, tidak perlu `npm install`) |
+| **Python** | 3.10+ (karena `tiktok_signer.py` memakai anotasi `int \| None`) |
+| **`curl_cffi`** | TLS impersonation Chrome — **wajib** untuk endpoint API TikTok |
+
+Tidak membutuhkan `ffmpeg`, Chromium, API key, atau akun Spotify/TikTok.
+
+### Setup
+
+```bash
+# Termux / Linux
+pkg install python nodejs       # Linux: apt install python3 nodejs
+python3 -m pip install curl_cffi
+```
+
+Verifikasi:
+```bash
+python3 -c "import curl_cffi; print('curl_cffi OK')"
+node tiktok.js -v
+```
+
+Kalau `pip` ditolak di Termux karena environment eksternal, tambahkan `--break-system-packages`.
+
+### Folder Structure
+
+```
+tiktok/
+├── tiktok.js          # CLI + antrean async (untuk bot)
+├── tiktok_direct.py   # klien API langsung ke tiktok.com
+├── tiktok_signer.py   # signer webmssdk 2.0.0.561 (Apache-2.0)
+├── license/
+│   ├── LICENSE        # Apache-2.0 + atribusi tiktok_signer.py
+│   └── .LICENSE       # MIT (AvarynDev) untuk tiktok_direct.py & tiktok.js
+└── .cache/            # auto dibuat
+    ├── cache_file     # cookie sesi anonim (TTL 15 menit)
+    └── cache_stalk    # hasil stalk (TTL 5 menit)
+```
+
+## Usage
+
+Jalankan dari folder `scraper/` atau langsung di dalam folder `tiktok/`:
+
+```bash
+node tiktok.js -h
+node tiktok.js -v
+
+# Cari video
+node tiktok.js "alight motion" -c 5
+node tiktok.js --search "minecraft" -c 10
+
+# Cari akun (banyak)
+node tiktok.js -u "Avaryn" -c 10
+node tiktok.js --users "alight motion"
+
+# Ambil 1 profil berdasarkan nama / keyword
+node tiktok.js --user "Avaryn" -c 2
+
+# Stalk profil persis (paling akurat)
+node tiktok.js -s @avaryn -c 2
+node tiktok.js --stalk 7683910276126901265
+
+# Metadata video saja, tanpa download
+node tiktok.js "https://www.tiktok.com/@tiktok/video/7106594312292453675" -m
+
+# Download MP4
+node tiktok.js --download "https://www.tiktok.com/@tiktok/video/7106594312292453675"
+node tiktok.js --download "https://vm.tiktok.com/XXXXXXXX/" -o video.mp4
+```
+
+### Options
+
+| Opsi | Keterangan |
+| --- | --- |
+| `-h, --help` | Tampilkan bantuan |
+| `-v, --version` | Versi & author |
+| `-c, --count <n>` | Jumlah hasil (default `10`) |
+| `-m, --meta` | Metadata video saja, tanpa mengunduh |
+| `-o, --out <file>` | Simpan MP4 ke nama file tertentu |
+| `--search <query>` | Cari video |
+| `-u, --users <nama>` | Cari banyak akun + `id`/`secUid` |
+| `--user <nama>` | 1 profil dari hasil cari nama (tanpa `@`) |
+| `-s, --stalk <@user\|id>` | Profil lengkap berdasarkan `@username`, ID numerik, atau `secUid` |
+| `--download <url\|id>` | Unduh media otomatis |
+
+Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **presis** lewat SSR `/@handle`, sedangkan **`--user`** mencari berdasarkan **nama/keyword** dan mengambil akun pertama yang muncul.
+
+## Output Examples
+
+### Stalk (`-s`)
+
+```json
+{
+  "author": "AvarynDev",
+  "source": "https://www.tiktok.com",
+  "status": 200,
+  "private": false,
+  "verified": true,
+  "business": true,
+  "seller": false,
+  "id": "6756006616414487554",
+  "secUid": "MS4wLjABAAAA...",
+  "name": "Alight Motion",
+  "username": "alightmotion",
+  "bio": "Alight Motion is the first motion graphics app...",
+  "avatar": "https://...",
+  "category": "",
+  "liked": "92",
+  "likes": "435.2K",
+  "followers": "658.2K",
+  "following": "0",
+  "friends": "0",
+  "videos": "74",
+  "reposts": "5.3K",
+  "views": "6.8M"
+}
+```
+
+- `liked` = `diggCount` (suka yang diberikan akun)
+- `likes` = `heartCount` (suka di postingan mereka)
+- `reposts` & `views` = akumulasi `shareCount` / `playCount` dari `-c` post terbaru
+
+### Video (`--search` / `-m`)
+
+```json
+{
+  "id": "7106594312292453675",
+  "webUrl": "https://www.tiktok.com/@tiktok/video/7106594312292453675",
+  "title": "how many frogs did you find? ...",
+  "hashtags": ["Minecraft"],
+  "author": { "uniqueId": "tiktok", "nickname": "TikTok", "avatar": "https://..." },
+  "duration": "0:24",
+  "cover": "https://...",
+  "stats": { "views": "...", "likes": "...", "comments": "...", "shares": "...", "saves": "..." },
+  "music": { "title": "...", "author": "...", "url": "https://..." },
+  "playAddr": "https://..."
+}
+```
+
+### Download
+
+```json
+{
+  "author": "AvarynDev",
+  "source": "https://www.tiktok.com",
+  "file": "/path/to/video.mp4",
+  "bytes": 3288875,
+  "type": "video/mp4",
+  "video": { "...": "metadata video" }
+}
+```
+
+Error selalu dicetak sebagai JSON di stderr dengan exit code `1`.
+
+## Node.js Bot Integration
+
+Semua fungsi **async** dan berjalan lewat **antrean serialized** (1 proses Python pada satu waktu + jeda 350 ms), sehingga tidak memblokir event loop bot dan tidak menembak TikTok secara berbarengan.
+
+```js
+const tiktok = require('./tiktok');
+
+(async () => {
+  const videos = await tiktok.searchVideos('alight motion', 5);
+  const accounts = await tiktok.searchUsers('Avaryn', 10);
+  const byName = await tiktok.getUser('Avaryn', 2);
+  const profile = await tiktok.stalk('@avaryn', 2);
+  const meta = await tiktok.getMetadata('https://www.tiktok.com/@tiktok/video/7106594312292453675');
+  const file = await tiktok.downloadVideo(url, 'video.mp4');
+})().catch(console.error);
+```
+
+Fungsi yang diekspor: `direct`, `searchVideos`, `searchUsers`, `getUser`, `stalk`, `getMetadata`, `downloadVideo`, plus `HELP`, `ALIASES`, `parseOptions`, `AUTHOR`, `BASE`.
+
+**Saran untuk bot ramai:** beri cooldown per user untuk `--stalk` / `--user`, dan kalau muncul error `tiktok_throttled` atau `tiktok_empty_response`, jeda antrean 2–5 menit daripada retry terus-menerus.
+
+## How It Works & Cache
+
+- `boot()` mengambil **`wid`** dan cookie **`msToken`** asli dari SSR `/@tiktok` (token buatan akan membuat API balas `200` dengan body kosong).
+- `tiktok_signer.py` menghasilkan parameter `X-Dynosaur`, `msToken`, `X-Bogus=1`, dan `X-Gnarly` sesuai `webmssdk 2.0.0.561` milik web TikTok.
+- `curl_cffi` dipakai untuk meniru TLS Chrome agar endpoint resmi menerima request.
+- **`.cache/cache_file`** — menyimpan `wid` + cookie sesi anonim, TTL **15 menit** (4× boot/jam). Kalau API balas 0 byte, cache dihapus otomatis lalu `boot()` ulang sekali.
+- **`.cache/cache_stalk`** — menyimpan hasil stalk per `<target>|<count>`, TTL **5 menit**. Hasil `private: true` atau error throttle **tidak** di-cache.
+- Kedua cache ditulis sebagai JSON rapi (`indent=2`, `sort_keys=True`) dan dibuat otomatis.
+
+## Limitations & Troubleshooting
+
+| Gejala | Penyebab | Penanganan |
+| --- | --- | --- |
+| `tiktok_empty_response` / `search_empty` / `tiktok_throttled` | IP kena rate limit TikTok | Tunggu 2–5 menit, hapus `.cache/cache_file` kalau perlu; jangan retry beruntun |
+| Semua endpoint signed tiba-tiba 0 byte, tetap setelah jeda & ganti IP | `webmssdk` di TikTok sudah di-update | Perbarui `tiktok_signer.py` dari upstream `Evil0ctal/Douyin_TikTok_Download_API` |
+| `@username` salah tandai `private: true` | Username tidak ketemu / akun genuinely private | Pastikan handle benar; cek `--user` untuk cari berdasarkan nama |
+| `--stalk` angka `reposts`/`views` berubah mengikuti `-c` | Dihitung dari `-c` post terbaru, bukan total seumur hidup | Sesuai desain |
+
+`reposts` dan `views` dihitung dari post yang berhasil diambil (`-c`), bukan counter total resmi akun.
+
+## License
+
+- **`tiktok_signer.py`** — Apache-2.0, di-vendor dari `Evil0ctal/Douyin_TikTok_Download_API` (`src/dtk/signing/native/tiktok_sign.py`). Teks lengkap & atribusi ada di `license/LICENSE`.
+- **`tiktok_direct.py` & `tiktok.js`** — MIT, Copyright (c) 2026 AvarynDev, ada di `license/.LICENSE`.
+
+Untuk penggunaan pribadi. Tidak ada kredensial akun yang disimpan atau dikirim oleh skrip ini.
