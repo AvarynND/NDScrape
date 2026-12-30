@@ -4,6 +4,38 @@ Scraper TikTok **langsung ke `tiktok.com`**, tanpa TikWM, tanpa mirror pihak ket
 
 **Author:** AvarynDev
 
+## Wajib Di-install
+
+Hanya **3 hal ini** yang wajib ada (tidak ada `npm install`, tidak ada Chromium, tidak ada `ffmpeg`):
+
+| # | Kebutuhan | Versi | Fungsi |
+| --- | --- | --- | --- |
+| 1 | **Node.js** | 18+ | Menjalankan `tiktok.js` (CLI / integrasi bot) |
+| 2 | **Python** | 3.10+ | Menjalankan `tiktok_direct.py` + `tiktok_signer.py` |
+| 3 | **`curl_cffi`** | latest | **Satu-satunya paket Python** — TLS impersonation Chrome untuk `tiktok.com` |
+
+**Termux:**
+```bash
+pkg install nodejs python
+python3 -m pip install curl_cffi --break-system-packages
+```
+
+**Linux / macOS:**
+```bash
+sudo apt install nodejs python3 python3-pip   # atau brew install node python
+python3 -m pip install curl_cffi
+```
+
+Cek berhasil:
+```bash
+node -v
+python3 -V
+python3 -c "import curl_cffi; print('curl_cffi OK')"
+node tiktok.js -v
+```
+
+Kalau `ModuleNotFoundError: No module named 'curl_cffi'` muncul saat scraping, berarti langkah `pip install curl_cffi` belum jalan di `python3` yang dipakai `tiktok.js` (`spawn('python3', ...)`).
+
 ## Features
 
 - `--search <kata kunci>` — cari video teratas + metadata lengkap
@@ -15,35 +47,7 @@ Scraper TikTok **langsung ke `tiktok.com`**, tanpa TikWM, tanpa mirror pihak ket
 - Mendukung short link `vm.tiktok.com`, `vt.tiktok.com`, `m.tiktok.com`, `lite.tiktok.com`, dan `tiktok.com/t/...`
 - Antrean **async** (tidak memblokir event loop bot) + cache sesi & cache profil otomatis
 
-## Installation
-
-### Requirements
-
-| Kebutuhan | Versi / Catatan |
-| --- | --- |
-| **Node.js** | 18+ (dipakai CLI `tiktok.js`, tidak perlu `npm install`) |
-| **Python** | 3.10+ (karena `tiktok_signer.py` memakai anotasi `int \| None`) |
-| **`curl_cffi`** | TLS impersonation Chrome — **wajib** untuk endpoint API TikTok |
-
-Tidak membutuhkan `ffmpeg`, Chromium, API key, atau akun Spotify/TikTok.
-
-### Setup
-
-```bash
-# Termux / Linux
-pkg install python nodejs       # Linux: apt install python3 nodejs
-python3 -m pip install curl_cffi
-```
-
-Verifikasi:
-```bash
-python3 -c "import curl_cffi; print('curl_cffi OK')"
-node tiktok.js -v
-```
-
-Kalau `pip` ditolak di Termux karena environment eksternal, tambahkan `--break-system-packages`.
-
-### Folder Structure
+## Folder Structure
 
 ```
 tiktok/
