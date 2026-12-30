@@ -250,9 +250,9 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
 
 - `viewers` = penonton saat ini, `totalViewers` = total yang pernah masuk
 - `followers` = total follower host, `followersGained` = follower baru selama live (`stats.follow_count`)
-- `gifts` = fan ticket / gift dari `stats.fan_ticket` atau akumulasi `top_fans`, `giftSenders` = `stats.gift_uv_count` atau jumlah `top_fans` yang memberi
-- `likes` = **total like kumulatif yang tampil saat itu** dari WebSocket `LikeEvent.total` (butuh `piratetok-live-py`, tunggu maksimal 25 detik sampai event like pertama masuk). Tanpa paket itu atau kalau belum pernah ada like, `likes` = `0` dari body HTTP
-- `comments` & `shares` selalu `0` untuk sesi anonim (TikTok tidak mengirim total kumulatif keduanya di HTTP maupun WS tanpa login); `followers`, `followersGained`, `gifts`, `viewers`, `totalViewers` sudah snapshot saat itu
+- `gifts` = `room_fan_ticket_count` dari WS (atau `stats.fan_ticket` / akumulasi `top_fans`), `giftSenders` = `stats.gift_uv_count` atau jumlah `top_fans` yang memberi
+- `likes` & `shares` = total kumulatif saat itu dari WS (`LikeEvent.total`, `SocialMessage.share_count`), tunggu maksimal 25 detik (butuh `piratetok-live-py`); tanpa event/ paket → `0` dari body HTTP
+- `comments` tetap `0` untuk sesi anonim: TikTok tidak mengirim total komentar kumulatif di HTTP maupun WS tanpa login; `followers`, `followersGained`, `viewers`, `totalViewers` sudah snapshot saat itu
 
 ### Download — Audio (`audio`)
 

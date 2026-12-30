@@ -440,20 +440,28 @@ def stalk_by_name(session, base, name, count=10):
     return stalk(session, base, f'@{users[0]["uniqueId"]}', count)
 
 
-def live_likes(username, wait=25):
+def live_stats(username, wait=25):
     try:
         from piratetok_live import TikTokLiveClient, EventType
     except ImportError:
-        return None
-    total = [None]
+        return {}
+    stats = {}
     async def run():
         client = TikTokLiveClient(username)
+        def got(key, value):
+            if value is not None:
+                stats[key] = int(value)
+                if len(stats) == 3:
+                    client.disconnect()
         @client.on(EventType.like)
         def on_like(evt):
-            value = evt.data.get('total')
-            if value is not None:
-                total[0] = int(value)
-                client.disconnect()
+            got('likes', evt.data.get('total'))
+        @client.on(EventType.gift)
+        def on_gift(evt):
+            got('gifts', evt.data.get('room_fan_ticket_count'))
+        @client.on(EventType.share)
+        def on_share(evt):
+            got('shares', evt.data.get('share_count'))
         try:
             await asyncio.wait_for(client.connect(), timeout=wait)
         except Exception:
@@ -462,7 +470,7 @@ def live_likes(username, wait=25):
         asyncio.run(run())
     except Exception:
         pass
-    return total[0]
+    return stats
 
 
 def live(session, base, raw):
@@ -525,10 +533,15 @@ def live(session, base, raw):
     gifts = st.get('fan_ticket') or sum(t.get('fan_ticket') or 0 for t in top_fans)
     gift_senders = st.get('gift_uv_count') or sum(1 for t in top_fans if (t.get('fan_ticket') or 0) > 0)
     likes = fmt_count(x.get('like_count') or st.get('like_count') or st.get('digg_count'))
+    shares = fmt_count(st.get('share_count'))
     if live_now and (o.get('display_id') or ''):
-        ws_likes = live_likes(o['display_id'])
-        if ws_likes is not None:
-            likes = fmt_count(ws_likes)
+        ws = live_stats(o['display_id'])
+        if 'likes' in ws:
+            likes = fmt_count(ws['likes'])
+        if 'gifts' in ws:
+            gifts = ws['gifts']
+        if 'shares' in ws:
+            shares = fmt_count(ws['shares'])
     return {
         'status': 200,
         'live': live_now,
@@ -542,7 +555,7 @@ def live(session, base, raw):
         'totalViewers': fmt_count(st.get('total_user')),
         'likes': likes,
         'comments': fmt_count(st.get('comment_count')),
-        'shares': fmt_count(st.get('share_count')),
+        'shares': shares,
         'followers': fmt_count((o.get('follow_info') or {}).get('follower_count')),
         'followersGained': fmt_count(st.get('follow_count')),
         'gifts': fmt_count(gifts),
