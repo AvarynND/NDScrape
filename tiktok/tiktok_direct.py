@@ -3,7 +3,7 @@
 Uses curl_cffi (Chrome TLS impersonation) + tiktok_signer.py (webmssdk 2.0.0.561
 pure-Python signer, Apache-2.0 from Evil0ctal/Douyin_TikTok_Download_API).
 Modes: search <keyword> [count] | detail <url|id>
-       download <url|id> [out|type] [type]   (auto | video | photo | audio)
+       download <url|id> [out|type] [type] [custom]   (auto | video | photo | audio; custom = first n photos)
        users <name> [count] | stalk <@user|id> [count]
 Returns compact metadata (no timestamps). Called by tiktok.js.
 """
@@ -206,9 +206,13 @@ def get_media(session, url):
     raise RuntimeError('media_download_failed')
 
 
-def download(session, base, raw, out_file='', kind='auto'):
+def download(session, base, raw, out_file='', kind='auto', custom=0):
     if kind not in ('auto', 'video', 'photo', 'audio'):
         raise ValueError('unknown download type')
+    if isinstance(custom, str):
+        custom = int(custom or 0) if (not custom or custom.isdigit()) else -1
+    if custom < 0:
+        raise ValueError('custom must be a positive integer')
     it = fetch_item(session, base, raw)
     meta = normalize(it)
     stem = re.sub(r'[^A-Za-z0-9_.-]', '_',
@@ -217,6 +221,8 @@ def download(session, base, raw, out_file='', kind='auto'):
     music = it.get('music') or {}
     if kind == 'auto':
         kind = 'photo' if images else ('video' if meta['playAddr'] else ('audio' if music.get('playUrl') else ''))
+    if custom and kind != 'photo':
+        raise RuntimeError('custom_photo_only')
     if kind == 'photo':
         urls = []
         for img in images:
@@ -226,6 +232,11 @@ def download(session, base, raw, out_file='', kind='auto'):
                 urls.append(url)
         if not urls:
             raise RuntimeError('photo_missing')
+        total = len(urls)
+        if custom:
+            if total < custom:
+                raise RuntimeError('photo_count_insufficient')
+            urls = urls[:custom]
         folder = out_file or stem
         os.makedirs(folder, exist_ok=True)
         files = []
@@ -235,8 +246,8 @@ def download(session, base, raw, out_file='', kind='auto'):
             with open(dest, 'wb') as f:
                 f.write(data)
             files.append(os.path.abspath(dest))
-        return {'mediaType': 'photo', 'count': len(urls), 'photos': urls,
-                'files': files, 'meta': meta}
+        return {'mediaType': 'photo', 'count': len(urls), 'total': total,
+                'photos': urls, 'files': files, 'meta': meta}
     if kind == 'audio':
         url = music.get('playUrl') or ''
         if not url:
@@ -442,9 +453,10 @@ if __name__ == '__main__':
         if mode == 'download':
             out = args[1] if len(args) > 1 else ''
             kind = args[2] if len(args) > 2 else ''
+            custom = args[3] if len(args) > 3 else ''
             if out in ('video', 'photo', 'audio') and not kind:
                 kind, out = out, ''
-            return download(sess, cfg, args[0], out, kind or 'auto')
+            return download(sess, cfg, args[0], out, kind or 'auto', custom)
         if mode == 'users':
             return search_users(sess, cfg, args[0], n)
         if mode == 'user':
@@ -454,7 +466,8 @@ if __name__ == '__main__':
         out = run(session, base)
     except RuntimeError as err:
         if str(err) in ('photo_missing', 'playAddr_missing', 'audio_missing',
-                        'media_missing', 'item_not_found', 'media_download_failed'):
+                        'media_missing', 'item_not_found', 'media_download_failed',
+                        'photo_count_insufficient', 'custom_photo_only'):
             print(err, file=sys.stderr)
             sys.exit(1)
         if not any(k in str(err) for k in ('empty', 'throttled')):
@@ -465,4 +478,7 @@ if __name__ == '__main__':
             pass
         session, base = boot(force=True)
         out = run(session, base)
+    except ValueError as err:
+        print(err, file=sys.stderr)
+        sys.exit(1)
     print(json.dumps(out, ensure_ascii=False))

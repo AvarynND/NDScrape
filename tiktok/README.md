@@ -44,6 +44,7 @@ Kalau `ModuleNotFoundError: No module named 'curl_cffi'` muncul saat scraping, b
 - `-s, --stalk <@user|id|secUid>` — profil lengkap + statistik (20 field, tanpa array `videos` dan tanpa timestamp)
 - `-m` / detail URL — metadata video saja tanpa mengunduh
 - `--download <url|id> [video|photo|audio]` — **auto-detect**: video MP4 dari `playAddr`, foto carousel (URL + file) dari `imagePost.images`, atau audio dari `music.playUrl` (tanpa crop / tanpa pemrosesan ulang)
+- `--custom <n>` — untuk foto carousel, ambil **hanya `n` foto pertama** (slide 1 sampai `n`); harus ada minimal `n` foto
 - Mendukung short link `vm.tiktok.com`, `vt.tiktok.com`, `m.tiktok.com`, `lite.tiktok.com`, dan `tiktok.com/t/...`
 - Antrean **async** (tidak memblokir event loop bot) + cache sesi & cache profil otomatis
 
@@ -96,6 +97,10 @@ node tiktok.js --download "https://vm.tiktok.com/XXXXXXXX/" -o video.mp4
 node tiktok.js --download "https://www.tiktok.com/@tiktok/video/7106594312292453675" audio
 node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" photo -o folder_foto
 node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" audio
+
+# Ambil hanya 5 (atau 2) foto pertama dari carousel
+node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" --custom 5
+node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" --custom 2
 ```
 
 ### Options
@@ -107,6 +112,7 @@ node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692
 | `-c, --count <n>` | Jumlah hasil (default `10`) |
 | `-m, --meta` | Metadata video saja, tanpa mengunduh |
 | `-o, --out <file>` | Simpan MP4 ke nama file tertentu |
+| `--custom <n>` | Foto carousel: hanya `n` foto pertama (butuh minimal `n` foto; tanpa ini → semua foto) |
 | `--search <query>` | Cari video |
 | `-u, --users <nama>` | Cari banyak akun + `id`/`secUid` |
 | `--user <nama>` | 1 profil dari hasil cari nama (tanpa `@`) |
@@ -191,6 +197,7 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
   "source": "https://www.tiktok.com",
   "mediaType": "photo",
   "count": 12,
+  "total": 12,
   "photos": ["https://p16-common-sign.tiktokcdn.com/...jpeg?x-expires=..."],
   "files": ["/path/to/folder/01.jpg", "..."],
   "meta": { "...": "metadata item" }
@@ -216,7 +223,9 @@ Sumber `music.playUrl`. Ekstensi file `.m4a` kalau CDN mengembalikan `video/mp4`
 }
 ```
 
-Error selalu dicetak sebagai JSON di stderr dengan exit code `1` (mis. `photo_missing`, `playAddr_missing`, `audio_missing`).
+Error selalu dicetak sebagai JSON di stderr dengan exit code `1` (mis. `photo_missing`, `playAddr_missing`, `audio_missing`, `photo_count_insufficient`, `custom_photo_only`).
+
+`total` = jumlah foto asli di carousel, `count` = jumlah foto yang dikembalikan (`--custom <n>` memotong ke `n` pertama; tanpa `--custom` keduanya sama).
 
 ## Node.js Bot Integration
 
@@ -237,7 +246,7 @@ const tiktok = require('./tiktok');
 })().catch(console.error);
 ```
 
-Fungsi yang diekspor: `direct`, `searchVideos`, `searchUsers`, `getUser`, `stalk`, `getMetadata`, `downloadVideo` / `downloadMedia` (arg: `input, outFile='', kind='auto'`), plus `HELP`, `ALIASES`, `parseOptions`, `AUTHOR`, `BASE`.
+Fungsi yang diekspor: `direct`, `searchVideos`, `searchUsers`, `getUser`, `stalk`, `getMetadata`, `downloadVideo` / `downloadMedia` (arg: `input, outFile='', kind='auto', custom=''`), plus `HELP`, `ALIASES`, `parseOptions`, `AUTHOR`, `BASE`.
 
 **Saran untuk bot ramai:** beri cooldown per user untuk `--stalk` / `--user`, dan kalau muncul error `tiktok_throttled` atau `tiktok_empty_response`, jeda antrean 2–5 menit daripada retry terus-menerus.
 

@@ -37,7 +37,7 @@ async function direct(mode, ...args) {
 
 const searchVideos = async (keyword, count = 10) => direct('search', keyword, String(count));
 const getMetadata = async (input) => direct('detail', input);
-const downloadVideo = async (input, outFile = '', kind = 'auto') => direct('download', input, outFile, kind);
+const downloadVideo = async (input, outFile = '', kind = 'auto', custom = '') => direct('download', input, outFile, kind, custom);
 const searchUsers = async (name, count = 10) => direct('users', name, String(count));
 const getUser = async (name, count = 10) => direct('user', name, String(count));
 const stalk = async (target, count = 10) => direct('stalk', target, String(count));
@@ -54,6 +54,7 @@ const HELP = [
   '  -c, --count <n>            Number of results (default: 10)',
   '  -m, --meta                 Metadata only, no download',
   '  -o, --out <file>           Download to a named file',
+  '      --custom <n>           First n photos only (requires at least n photos)',
   '',
   'Commands:',
   '      --search <query>       Top results for a query',
@@ -76,6 +77,7 @@ const ALIASES = {
   '-o': 'out', '--out': 'out', '-u': 'users', '--users': 'users',
   '--user': 'user',
   '-s': 'stalk', '--stalk': 'stalk', '--search': 'search', '--download': 'download',
+  '--custom': 'custom',
 };
 
 function parseOptions(argv) {
@@ -88,6 +90,7 @@ function parseOptions(argv) {
     else if (cmd === 'meta') opts.meta = true;
     else if (cmd === 'count') opts.count = Number(argv[++i]) || 10;
     else if (cmd === 'out') opts.out = argv[++i];
+    else if (cmd === 'custom') opts.custom = argv[++i];
     else if (cmd === 'users' || cmd === 'user' || cmd === 'stalk' || cmd === 'search' || cmd === 'download') {
       opts.cmd = cmd;
       if (argv[i + 1] && !ALIASES[argv[i + 1]]) opts.target = argv[++i];
@@ -118,7 +121,7 @@ if (require.main === module) {
       } else if (opts.cmd === 'stalk') {
         result = { author: AUTHOR, source: BASE, ...(await stalk(target, opts.count)) };
       } else if (opts.cmd === 'download') {
-        result = { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind)) };
+        result = { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind, opts.custom || '')) };
       } else if (opts.cmd === 'search') {
         const videos = await searchVideos(target, opts.count);
         result = { author: AUTHOR, source: BASE, query: target, count: videos.length, videos };
@@ -129,7 +132,7 @@ if (require.main === module) {
         if (isVideo) {
           result = opts.meta
             ? { author: AUTHOR, source: BASE, video: await getMetadata(target) }
-            : { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind)) };
+            : { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind, opts.custom || '')) };
         } else {
           const videos = await searchVideos(target, opts.count);
           result = { author: AUTHOR, source: BASE, query: target, count: videos.length, videos };
