@@ -495,6 +495,7 @@ def live(session, base, raw):
             stream_url = next(iter(flv.values()), '') or su.get('hls_pull_url') or ''
     av = o.get('avatar_large') or o.get('avatar_medium') or o.get('avatar_thumb') or {}
     cov = x.get('cover') or {}
+    gifts = st.get('fan_ticket') or sum(t.get('fan_ticket') or 0 for t in (x.get('top_fans') or []))
     return {
         'status': 200,
         'live': live_now,
@@ -505,9 +506,14 @@ def live(session, base, raw):
         'avatar': (av.get('url_list') or [''])[0] if isinstance(av, dict) else '',
         'cover': (cov.get('url_list') or [''])[0] if isinstance(cov, dict) else (cov.get('uri') or ''),
         'viewers': fmt_count(x.get('user_count') or st.get('watch_user_count')),
-        'likes': fmt_count(x.get('like_count') or st.get('digg_count')),
+        'totalViewers': fmt_count(st.get('total_user')),
+        'likes': fmt_count(x.get('like_count') or st.get('like_count') or st.get('digg_count')),
         'comments': fmt_count(st.get('comment_count')),
         'shares': fmt_count(st.get('share_count')),
+        'followers': fmt_count((o.get('follow_info') or {}).get('follower_count')),
+        'followersGained': fmt_count(st.get('follow_count')),
+        'gifts': fmt_count(gifts),
+        'giftSenders': fmt_count(st.get('gift_uv_count')),
         'shareUrl': x.get('share_url') or '',
         'streamUrl': stream_url,
     }

@@ -45,7 +45,7 @@ Kalau `ModuleNotFoundError: No module named 'curl_cffi'` muncul saat scraping, b
 - `-m` / detail URL — metadata video saja tanpa mengunduh
 - `--download <url|id> [video|photo|audio]` — **auto-detect**: video MP4 dari `playAddr`, foto carousel (URL + file) dari `imagePost.images`, atau audio dari `music.playUrl` (tanpa crop / tanpa pemrosesan ulang)
 - `--custom -c <n>` — untuk foto carousel, ambil **hanya `n` foto pertama** (slide 1 sampai `n`); harus ada minimal `n` foto
-- `--live <room_id|url|@handle>` — info ruang LIVE (`status`, `live`, judul, host, penonton, likes, `streamUrl` saat aktif) langsung dari `webcast.tiktok.com`; short link / `@handle` di-resolve ke `roomId` dari body SSR `/@handle`
+- `--live <room_id|url|@handle>` — info ruang LIVE lengkap (penonton, total penonton, likes, follower & follower bertambah, gift, `streamUrl` saat aktif) langsung dari `webcast.tiktok.com`; short link / `@handle` di-resolve ke `roomId` dari body SSR `/@handle`
 - Mendukung short link `vm.tiktok.com`, `vt.tiktok.com`, `m.tiktok.com`, `lite.tiktok.com`, dan `tiktok.com/t/...`
 - Antrean **async** (tidak memblokir event loop bot) + cache sesi & cache profil otomatis
 
@@ -228,14 +228,23 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
   "nickname": "User",
   "avatar": "https://...",
   "cover": "https://...",
-  "viewers": "0",
+  "viewers": "13",
+  "totalViewers": "389",
   "likes": "0",
   "comments": "0",
   "shares": "0",
+  "followers": "1.9K",
+  "followersGained": "1",
+  "gifts": "3",
+  "giftSenders": "0",
   "shareUrl": "https://m.tiktok.com/share/live/1234567890123456789/?language=en",
-  "streamUrl": ""
+  "streamUrl": "https://pull-flv-....flv?expire=..."
 }
 ```
+
+- `viewers` = penonton saat ini, `totalViewers` = total yang pernah masuk
+- `followers` = total follower host, `followersGained` = follower baru selama live (`stats.follow_count`)
+- `gifts` = fan ticket / gift dari `stats.fan_ticket` atau akumulasi `top_fans`, `giftSenders` = `stats.gift_uv_count` (bisa `0` walau `gifts` > 0 saat TikTok tidak mengisi field ini)
 
 ### Download — Audio (`audio`)
 
