@@ -45,7 +45,7 @@ Kalau `ModuleNotFoundError: No module named 'curl_cffi'` muncul saat scraping, b
 - `-m` / detail URL — metadata video saja tanpa mengunduh
 - `--download <url|id> [video|photo|audio]` — **auto-detect**: video MP4 dari `playAddr`, foto carousel (URL + file) dari `imagePost.images`, atau audio dari `music.playUrl` (tanpa crop / tanpa pemrosesan ulang)
 - `--custom -c <n>` — untuk foto carousel, ambil **hanya `n` foto pertama** (slide 1 sampai `n`); harus ada minimal `n` foto
-- `--live <room_id|url|@handle>` — info ruang LIVE (`status`, `live`, judul, host, penonton, likes, `streamUrl` saat aktif) langsung dari `webcast.tiktok.com`
+- `--live <room_id|url>` — info ruang LIVE (`status`, `live`, judul, host, penonton, likes, `streamUrl` saat aktif) langsung dari `webcast.tiktok.com`
 - Mendukung short link `vm.tiktok.com`, `vt.tiktok.com`, `m.tiktok.com`, `lite.tiktok.com`, dan `tiktok.com/t/...`
 - Antrean **async** (tidak memblokir event loop bot) + cache sesi & cache profil otomatis
 
@@ -103,10 +103,9 @@ node tiktok.js --download "https://example.com/photo/123" audio
 node tiktok.js --download "https://example.com/photo/123" --custom -c 5
 node tiktok.js --download "https://example.com/photo/123" --custom -c 2
 
-# Info LIVE (room_id, link dengan room_id, atau @handle)
+# Info LIVE (room_id atau link dengan room_id)
 node tiktok.js --live 1234567890123456789
 node tiktok.js --live "https://example.com/@user/live?room_id=1234567890123456789"
-node tiktok.js --live @user
 ```
 
 ### Options
@@ -119,7 +118,7 @@ node tiktok.js --live @user
 | `-m, --meta` | Metadata video saja, tanpa mengunduh |
 | `-o, --out <file>` | Simpan MP4 ke nama file tertentu |
 | `--custom -c <n>` | Foto carousel: hanya `n` foto pertama (butuh minimal `n` foto; tanpa `--custom` → semua foto). `--custom 5` juga diterima |
-| `--live <room\|url\|@handle>` | Info ruang LIVE (best-effort untuk `@handle`) |
+| `--live <room\|url>` | Info ruang LIVE dari `room_id` atau link yang memuat `room_id=` |
 | `--search <query>` | Cari video |
 | `-u, --users <nama>` | Cari banyak akun + `id`/`secUid` |
 | `--user <nama>` | 1 profil dari hasil cari nama (tanpa `@`) |
@@ -300,7 +299,6 @@ Fungsi yang diekspor: `direct`, `searchVideos`, `searchUsers`, `getUser`, `stalk
 | Semua endpoint signed tiba-tiba 0 byte, tetap setelah jeda & ganti IP | `webmssdk` di TikTok sudah di-update | Perbarui `tiktok_signer.py` dari upstream `Evil0ctal/Douyin_TikTok_Download_API` |
 | `@username` salah tandai `private: true` | Username tidak ketemu / akun genuinely private | Pastikan handle benar; cek `--user` untuk cari berdasarkan nama |
 | `--stalk` angka `reposts`/`views` berubah mengikuti `-c` | Dihitung dari `-c` post terbaru, bukan total seumur hidup | Sesuai desain |
-| `--live @user` → `live_waf_challenge` | Halaman `/@user/live` kena WAF TikTok (butuh JS browser) | Pakai `room_id` atau link live lengkap yang memuat `room_id=` |
 
 `reposts` dan `views` dihitung dari post yang berhasil diambil (`-c`), bukan counter total resmi akun.
 

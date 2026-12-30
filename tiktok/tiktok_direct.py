@@ -4,7 +4,7 @@ Uses curl_cffi (Chrome TLS impersonation) + tiktok_signer.py (webmssdk 2.0.0.561
 pure-Python signer, Apache-2.0 from Evil0ctal/Douyin_TikTok_Download_API).
 Modes: search <keyword> [count] | detail <url|id>
        download <url|id> [out|type] [type] [custom]   (auto | video | photo | audio; custom = first n photos)
-       users <name> [count] | stalk <@user|id> [count] | live <room_id|url|@handle>
+       users <name> [count] | stalk <@user|id> [count] | live <room_id|url>
 Returns compact metadata (no timestamps). Called by tiktok.js.
 """
 
@@ -444,14 +444,6 @@ def live(session, base, raw):
     match = ROOM_ID.search(target)
     room_id = match.group(1) if match else (target if target.isdigit() else '')
     if not room_id:
-        handle = target.split('/@')[-1].split('/')[0].lstrip('@') if '/@' in target else target.lstrip('@')
-        page = session.get(f'{WWW}/@{handle}/live', headers={'accept-language': 'en-US,en;q=0.9'}, timeout=30)
-        html = page.text or ''
-        if 'slardarClient' in html or 'waf-aiso' in html:
-            raise RuntimeError('live_waf_challenge')
-        match = ROOM_ID.search(html)
-        room_id = match.group(1) if match else ''
-    if not room_id:
         raise RuntimeError('live_room_missing')
     res = session.get(WEBCAST + '/webcast/room/info/',
                       params={'aid': '1988', 'room_id': room_id}, timeout=30)
@@ -530,8 +522,7 @@ if __name__ == '__main__':
         if str(err) in ('photo_missing', 'playAddr_missing', 'audio_missing',
                         'media_missing', 'item_not_found', 'media_download_failed',
                         'photo_count_insufficient', 'custom_photo_only',
-                        'live_waf_challenge', 'live_room_missing',
-                        'live_room_not_found', 'live_empty_response'):
+                        'live_room_missing', 'live_room_not_found', 'live_empty_response'):
             print(err, file=sys.stderr)
             sys.exit(1)
         if not any(k in str(err) for k in ('empty', 'throttled')):
