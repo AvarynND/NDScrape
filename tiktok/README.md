@@ -43,7 +43,7 @@ Kalau `ModuleNotFoundError: No module named 'curl_cffi'` muncul saat scraping, b
 - `--user <nama>` — ambil **1 profil** dari hasil pencarian nama (tanpa `@`)
 - `-s, --stalk <@user|id|secUid>` — profil lengkap + statistik (20 field, tanpa array `videos` dan tanpa timestamp)
 - `-m` / detail URL — metadata video saja tanpa mengunduh
-- `--download <url|id>` — unduh MP4 dari `playAddr` resmi (tanpa crop / tanpa pemrosesan ulang)
+- `--download <url|id> [video|photo|audio]` — **auto-detect**: video MP4 dari `playAddr`, foto carousel (URL + file) dari `imagePost.images`, atau audio dari `music.playUrl` (tanpa crop / tanpa pemrosesan ulang)
 - Mendukung short link `vm.tiktok.com`, `vt.tiktok.com`, `m.tiktok.com`, `lite.tiktok.com`, dan `tiktok.com/t/...`
 - Antrean **async** (tidak memblokir event loop bot) + cache sesi & cache profil otomatis
 
@@ -88,9 +88,14 @@ node tiktok.js --stalk 7683910276126901265
 # Metadata video saja, tanpa download
 node tiktok.js "https://www.tiktok.com/@tiktok/video/7106594312292453675" -m
 
-# Download MP4
+# Download (auto-detect video / foto / audio)
 node tiktok.js --download "https://www.tiktok.com/@tiktok/video/7106594312292453675"
 node tiktok.js --download "https://vm.tiktok.com/XXXXXXXX/" -o video.mp4
+
+# Pilih type secara eksplisit (arg kedua tanpa flag)
+node tiktok.js --download "https://www.tiktok.com/@tiktok/video/7106594312292453675" audio
+node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" photo -o folder_foto
+node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" audio
 ```
 
 ### Options
@@ -106,7 +111,7 @@ node tiktok.js --download "https://vm.tiktok.com/XXXXXXXX/" -o video.mp4
 | `-u, --users <nama>` | Cari banyak akun + `id`/`secUid` |
 | `--user <nama>` | 1 profil dari hasil cari nama (tanpa `@`) |
 | `-s, --stalk <@user\|id>` | Profil lengkap berdasarkan `@username`, ID numerik, atau `secUid` |
-| `--download <url\|id>` | Unduh media otomatis |
+| `--download <url\|id> [video\|photo\|audio]` | Unduh media otomatis (default `auto`: `imagePost` → `photo`, `playAddr` → `video`, else `music.playUrl` → `audio`) |
 
 Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **presis** lewat SSR `/@handle`, sedangkan **`--user`** mencari berdasarkan **nama/keyword** dan mengambil akun pertama yang muncul.
 
@@ -162,12 +167,13 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
 }
 ```
 
-### Download
+### Download — Video (`auto` / `video`)
 
 ```json
 {
   "author": "AvarynDev",
   "source": "https://www.tiktok.com",
+  "mediaType": "video",
   "file": "/path/to/video.mp4",
   "bytes": 3288875,
   "type": "video/mp4",
@@ -175,7 +181,42 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
 }
 ```
 
-Error selalu dicetak sebagai JSON di stderr dengan exit code `1`.
+### Download — Foto (`auto` / `photo`)
+
+`photos` siap langsung dikirim bot sebagai carousel (`sendMediaGroup`), `files` untuk upload dari disk:
+
+```json
+{
+  "author": "AvarynDev",
+  "source": "https://www.tiktok.com",
+  "mediaType": "photo",
+  "count": 12,
+  "photos": ["https://p16-common-sign.tiktokcdn.com/...jpeg?x-expires=..."],
+  "files": ["/path/to/folder/01.jpg", "..."],
+  "meta": { "...": "metadata item" }
+}
+```
+
+### Download — Audio (`audio`)
+
+Sumber `music.playUrl`. Ekstensi file `.m4a` kalau CDN mengembalikan `video/mp4`, selain itu `.mp3`:
+
+```json
+{
+  "author": "AvarynDev",
+  "source": "https://www.tiktok.com",
+  "mediaType": "audio",
+  "file": "/path/to/audio.m4a",
+  "bytes": 385403,
+  "type": "video/mp4",
+  "title": "original sound",
+  "author": "tiktok",
+  "audioUrl": "https://v16m.tiktokcdn.com/...",
+  "meta": { "...": "metadata item" }
+}
+```
+
+Error selalu dicetak sebagai JSON di stderr dengan exit code `1` (mis. `photo_missing`, `playAddr_missing`, `audio_missing`).
 
 ## Node.js Bot Integration
 
@@ -190,11 +231,13 @@ const tiktok = require('./tiktok');
   const byName = await tiktok.getUser('Avaryn', 2);
   const profile = await tiktok.stalk('@avaryn', 2);
   const meta = await tiktok.getMetadata('https://www.tiktok.com/@tiktok/video/7106594312292453675');
-  const file = await tiktok.downloadVideo(url, 'video.mp4');
+  const video = await tiktok.downloadVideo('https://www.tiktok.com/@tiktok/video/7106594312292453675', 'video.mp4');
+  const photo = await tiktok.downloadMedia('https://www.tiktok.com/@tiktok/photo/7313270003170692357', '', 'photo');
+  const audio = await tiktok.downloadMedia('https://www.tiktok.com/@tiktok/video/7106594312292453675', '', 'audio');
 })().catch(console.error);
 ```
 
-Fungsi yang diekspor: `direct`, `searchVideos`, `searchUsers`, `getUser`, `stalk`, `getMetadata`, `downloadVideo`, plus `HELP`, `ALIASES`, `parseOptions`, `AUTHOR`, `BASE`.
+Fungsi yang diekspor: `direct`, `searchVideos`, `searchUsers`, `getUser`, `stalk`, `getMetadata`, `downloadVideo` / `downloadMedia` (arg: `input, outFile='', kind='auto'`), plus `HELP`, `ALIASES`, `parseOptions`, `AUTHOR`, `BASE`.
 
 **Saran untuk bot ramai:** beri cooldown per user untuk `--stalk` / `--user`, dan kalau muncul error `tiktok_throttled` atau `tiktok_empty_response`, jeda antrean 2–5 menit daripada retry terus-menerus.
 
@@ -217,6 +260,8 @@ Fungsi yang diekspor: `direct`, `searchVideos`, `searchUsers`, `getUser`, `stalk
 | `--stalk` angka `reposts`/`views` berubah mengikuti `-c` | Dihitung dari `-c` post terbaru, bukan total seumur hidup | Sesuai desain |
 
 `reposts` dan `views` dihitung dari post yang berhasil diambil (`-c`), bukan counter total resmi akun.
+
+URL di `photos` / `audioUrl` memuat `x-expires` dari CDN TikTok: kirim atau unduh segera setelah `--download`, jangan disimpan sebagai link permanen.
 
 ## License
 

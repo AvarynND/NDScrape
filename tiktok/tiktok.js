@@ -37,7 +37,7 @@ async function direct(mode, ...args) {
 
 const searchVideos = async (keyword, count = 10) => direct('search', keyword, String(count));
 const getMetadata = async (input) => direct('detail', input);
-const downloadVideo = async (input, outFile = '') => direct('download', input, outFile);
+const downloadVideo = async (input, outFile = '', kind = 'auto') => direct('download', input, outFile, kind);
 const searchUsers = async (name, count = 10) => direct('users', name, String(count));
 const getUser = async (name, count = 10) => direct('user', name, String(count));
 const stalk = async (target, count = 10) => direct('stalk', target, String(count));
@@ -57,7 +57,7 @@ const HELP = [
   '',
   'Commands:',
   '      --search <query>       Top results for a query',
-  '      --download <url|id>    Download media automatically',
+  '      --download <url|id>    Download media [video|photo|audio] (auto)',
   '  -u, --users <name>         Top accounts with IDs',
   '      --user <name>          Single profile by name (no @)',
   '  -s, --stalk <@user|id>     Profile and recent items',
@@ -65,6 +65,7 @@ const HELP = [
   'Examples:',
   '  node tiktok.js "query" -c 5',
   '  node tiktok.js "https://example.com/item/123" -m',
+  '  node tiktok.js --download "url" photo',
   '  node tiktok.js --stalk @handle -c 3',
   '  node tiktok.js --users "name" -c 10',
 ].join('\n');
@@ -95,13 +96,16 @@ function parseOptions(argv) {
   return { opts, rest };
 }
 
-module.exports = { AUTHOR, BASE, HELP, ALIASES, parseOptions, direct, searchVideos, getMetadata, downloadVideo, searchUsers, getUser, stalk };
+const downloadMedia = downloadVideo;
+
+module.exports = { AUTHOR, BASE, HELP, ALIASES, parseOptions, direct, searchVideos, getMetadata, downloadVideo, downloadMedia, searchUsers, getUser, stalk };
 
 if (require.main === module) {
   const { opts, rest } = parseOptions(process.argv.slice(2));
   if (opts.cmd === 'help') { console.log(HELP); process.exit(0); }
   if (opts.cmd === 'version') { console.log(`tiktok.js 1.0.0 — ${AUTHOR}`); process.exit(0); }
   const target = opts.target || rest[0];
+  const kind = rest.find((a) => ['video', 'photo', 'audio'].includes(a)) || 'auto';
   if (!target && !opts.cmd) { console.error(HELP); process.exit(1); }
   (async () => {
     try {
@@ -114,7 +118,7 @@ if (require.main === module) {
       } else if (opts.cmd === 'stalk') {
         result = { author: AUTHOR, source: BASE, ...(await stalk(target, opts.count)) };
       } else if (opts.cmd === 'download') {
-        result = { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '')) };
+        result = { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind)) };
       } else if (opts.cmd === 'search') {
         const videos = await searchVideos(target, opts.count);
         result = { author: AUTHOR, source: BASE, query: target, count: videos.length, videos };
@@ -125,7 +129,7 @@ if (require.main === module) {
         if (isVideo) {
           result = opts.meta
             ? { author: AUTHOR, source: BASE, video: await getMetadata(target) }
-            : { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '')) };
+            : { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind)) };
         } else {
           const videos = await searchVideos(target, opts.count);
           result = { author: AUTHOR, source: BASE, query: target, count: videos.length, videos };

@@ -2,7 +2,8 @@
 
 Uses curl_cffi (Chrome TLS impersonation) + tiktok_signer.py (webmssdk 2.0.0.561
 pure-Python signer, Apache-2.0 from Evil0ctal/Douyin_TikTok_Download_API).
-Modes: search <keyword> [count] | detail <url|id> | download <url|id> [out.mp4]
+Modes: search <keyword> [count] | detail <url|id>
+       download <url|id> [out|type] [type]   (auto | video | photo | audio)
        users <name> [count] | stalk <@user|id> [count]
 Returns compact metadata (no timestamps). Called by tiktok.js.
 """
@@ -162,7 +163,7 @@ def item_id_of(raw):
     return None
 
 
-def video_detail(session, base, raw):
+def fetch_item(session, base, raw):
     vid = item_id_of(raw)
     if not vid:
         raise ValueError('not a valid URL or video id')
@@ -171,10 +172,14 @@ def video_detail(session, base, raw):
             data = signed_get(session, base, '/api/item/detail/', {'itemId': vid}, WWW + '/')
             it = (data.get('itemInfo') or {}).get('itemStruct')
             if it:
-                return normalize(it)
+                return it
         except RuntimeError:
             pass
     raise RuntimeError('item_not_found')
+
+
+def video_detail(session, base, raw):
+    return normalize(fetch_item(session, base, raw))
 
 
 def search(session, base, keyword, count=10):
@@ -189,27 +194,69 @@ def search(session, base, keyword, count=10):
     raise RuntimeError('search_empty')
 
 
-def download(session, base, raw, out_file=''):
-    meta = video_detail(session, base, raw)
-    url = meta['playAddr']
-    if not url:
-        raise RuntimeError('playAddr_missing')
-    res = None
+def get_media(session, url):
     for attempt in range(3):
         try:
             res = session.get(url, headers={'referer': WWW + '/'}, timeout=60)
             if res.status_code == 200 and res.content:
-                break
+                return res.content, res.headers.get('content-type', '')
         except Exception:
-            res = None
+            pass
         time.sleep(0.5 * (attempt + 1))
-    if not res or res.status_code != 200:
-        raise RuntimeError('media_download_failed')
-    dest = out_file or f"{meta.get('author', {}).get('uniqueId') or 'tiktok'}_{meta.get('id') or 'video'}.mp4"
+    raise RuntimeError('media_download_failed')
+
+
+def download(session, base, raw, out_file='', kind='auto'):
+    if kind not in ('auto', 'video', 'photo', 'audio'):
+        raise ValueError('unknown download type')
+    it = fetch_item(session, base, raw)
+    meta = normalize(it)
+    stem = re.sub(r'[^A-Za-z0-9_.-]', '_',
+                  f"{meta.get('author', {}).get('uniqueId') or 'tiktok'}_{meta.get('id') or 'media'}")
+    images = ((it.get('imagePost') or {}).get('images') or [])
+    music = it.get('music') or {}
+    if kind == 'auto':
+        kind = 'photo' if images else ('video' if meta['playAddr'] else ('audio' if music.get('playUrl') else ''))
+    if kind == 'photo':
+        urls = []
+        for img in images:
+            u = img.get('imageURL') or {}
+            url = (u.get('urlList') or [None])[0] if isinstance(u, dict) else None
+            if url:
+                urls.append(url)
+        if not urls:
+            raise RuntimeError('photo_missing')
+        folder = out_file or stem
+        os.makedirs(folder, exist_ok=True)
+        files = []
+        for i, url in enumerate(urls, 1):
+            data, _ = get_media(session, url)
+            dest = os.path.join(folder, f'{i:02d}.jpg')
+            with open(dest, 'wb') as f:
+                f.write(data)
+            files.append(os.path.abspath(dest))
+        return {'mediaType': 'photo', 'count': len(urls), 'photos': urls,
+                'files': files, 'meta': meta}
+    if kind == 'audio':
+        url = music.get('playUrl') or ''
+        if not url:
+            raise RuntimeError('audio_missing')
+        data, ctype = get_media(session, url)
+        dest = out_file or stem + ('.m4a' if 'mp4' in ctype else '.mp3')
+        with open(dest, 'wb') as f:
+            f.write(data)
+        return {'mediaType': 'audio', 'file': os.path.abspath(dest), 'bytes': len(data),
+                'type': ctype, 'title': music.get('title') or '',
+                'author': music.get('authorName') or '', 'audioUrl': url, 'meta': meta}
+    url = meta['playAddr']
+    if not url:
+        raise RuntimeError('playAddr_missing')
+    data, ctype = get_media(session, url)
+    dest = out_file or stem + '.mp4'
     with open(dest, 'wb') as f:
-        f.write(res.content)
-    return {'file': os.path.abspath(dest), 'bytes': len(res.content),
-            'type': res.headers.get('content-type', ''), 'video': meta}
+        f.write(data)
+    return {'mediaType': 'video', 'file': os.path.abspath(dest), 'bytes': len(data),
+            'type': ctype, 'video': meta}
 
 
 def normalize_user(u):
@@ -393,7 +440,11 @@ if __name__ == '__main__':
         if mode == 'detail':
             return video_detail(sess, cfg, args[0])
         if mode == 'download':
-            return download(sess, cfg, args[0], args[1] if len(args) > 1 else '')
+            out = args[1] if len(args) > 1 else ''
+            kind = args[2] if len(args) > 2 else ''
+            if out in ('video', 'photo', 'audio') and not kind:
+                kind, out = out, ''
+            return download(sess, cfg, args[0], out, kind or 'auto')
         if mode == 'users':
             return search_users(sess, cfg, args[0], n)
         if mode == 'user':
@@ -402,6 +453,10 @@ if __name__ == '__main__':
     try:
         out = run(session, base)
     except RuntimeError as err:
+        if str(err) in ('photo_missing', 'playAddr_missing', 'audio_missing',
+                        'media_missing', 'item_not_found', 'media_download_failed'):
+            print(err, file=sys.stderr)
+            sys.exit(1)
         if not any(k in str(err) for k in ('empty', 'throttled')):
             raise
         try:
