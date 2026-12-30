@@ -74,11 +74,12 @@ const HELP = [
   '      --live <room|url>      LIVE room info',
   '',
   'Examples:',
-  '  node tiktok.js "query" -c 5',
-  '  node tiktok.js --download "url"',
-  '  node tiktok.js --download "url" --custom -c 5',
-  '  node tiktok.js --stalk @handle -c 3',
-  '  node tiktok.js --live 7164947213481691905',
+  '  node tiktok.js "query" -c 5          # search',
+  '  node tiktok.js "url" -m              # metadata',
+  '  node tiktok.js --download "url"      # auto',
+  '  node tiktok.js --download "url" --custom -c 5  # 5 photos',
+  '  node tiktok.js --stalk @handle -c 3  # profile',
+  '  node tiktok.js --live 7164947213481691905  # live',
 ].join('\n');
 
 const ALIASES = {
