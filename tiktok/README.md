@@ -87,20 +87,20 @@ node tiktok.js -s @avaryn -c 2
 node tiktok.js --stalk 7683910276126901265
 
 # Metadata video saja, tanpa download
-node tiktok.js "https://www.tiktok.com/@tiktok/video/7106594312292453675" -m
+node tiktok.js "https://example.com/item/123" -m
 
 # Download (auto-detect video / foto / audio)
-node tiktok.js --download "https://www.tiktok.com/@tiktok/video/7106594312292453675"
-node tiktok.js --download "https://vm.tiktok.com/XXXXXXXX/" -o video.mp4
+node tiktok.js --download "https://example.com/item/123"
+node tiktok.js --download "https://example.com/short/abc123" -o video.mp4
 
 # Pilih type secara eksplisit (arg kedua tanpa flag)
-node tiktok.js --download "https://www.tiktok.com/@tiktok/video/7106594312292453675" audio
-node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" photo -o folder_foto
-node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" audio
+node tiktok.js --download "https://example.com/item/123" audio
+node tiktok.js --download "https://example.com/photo/123" photo -o folder_foto
+node tiktok.js --download "https://example.com/photo/123" audio
 
 # Ambil hanya 5 (atau 2) foto pertama dari carousel
-node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" --custom -c 5
-node tiktok.js --download "https://www.tiktok.com/@tiktok/photo/7313270003170692357" --custom -c 2
+node tiktok.js --download "https://example.com/photo/123" --custom -c 5
+node tiktok.js --download "https://example.com/photo/123" --custom -c 2
 ```
 
 ### Options
@@ -160,9 +160,9 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
 
 ```json
 {
-  "id": "7106594312292453675",
-  "webUrl": "https://www.tiktok.com/@tiktok/video/7106594312292453675",
-  "title": "how many frogs did you find? ...",
+  "id": "1234567890123456789",
+  "webUrl": "https://www.tiktok.com/@user/video/1234567890123456789",
+  "title": "example video title ...",
   "hashtags": ["Minecraft"],
   "author": { "uniqueId": "tiktok", "nickname": "TikTok", "avatar": "https://..." },
   "duration": "0:24",
@@ -239,10 +239,10 @@ const tiktok = require('./tiktok');
   const accounts = await tiktok.searchUsers('Avaryn', 10);
   const byName = await tiktok.getUser('Avaryn', 2);
   const profile = await tiktok.stalk('@avaryn', 2);
-  const meta = await tiktok.getMetadata('https://www.tiktok.com/@tiktok/video/7106594312292453675');
-  const video = await tiktok.downloadVideo('https://www.tiktok.com/@tiktok/video/7106594312292453675', 'video.mp4');
-  const photo = await tiktok.downloadMedia('https://www.tiktok.com/@tiktok/photo/7313270003170692357', '', 'photo');
-  const audio = await tiktok.downloadMedia('https://www.tiktok.com/@tiktok/video/7106594312292453675', '', 'audio');
+  const meta = await tiktok.getMetadata('https://example.com/item/123');
+  const video = await tiktok.downloadVideo('https://example.com/item/123', 'video.mp4');
+  const photo = await tiktok.downloadMedia('https://example.com/photo/123', '', 'photo');
+  const audio = await tiktok.downloadMedia('https://example.com/item/123', '', 'audio');
 })().catch(console.error);
 ```
 
