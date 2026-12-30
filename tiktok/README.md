@@ -48,7 +48,6 @@ Kalau `ModuleNotFoundError: No module named 'curl_cffi'` muncul saat scraping, b
 - `--live <room_id|url|@handle>` — info ruang LIVE lengkap (penonton, total penonton, likes, follower & follower bertambah, gift, `streamUrl` saat aktif) langsung dari `webcast.tiktok.com`; short link / `@handle` di-resolve ke `roomId` dari body SSR `/@handle`
 - Mendukung short link `vm.tiktok.com`, `vt.tiktok.com`, `m.tiktok.com`, `lite.tiktok.com`, dan `tiktok.com/t/...`
 - Antrean **async** (tidak memblokir event loop bot) + cache sesi & cache profil otomatis
-- Output CLI **rapi tanpa wrap** (URL panjang dipendek di layar); `--raw` untuk JSON URL penuh, modul bot selalu dapat URL penuh
 
 ## Folder Structure
 
@@ -109,7 +108,6 @@ node tiktok.js --live 1234567890123456789
 node tiktok.js --live "https://vt.example.com/XXXXXXXX/"
 node tiktok.js --live "https://example.com/@user/live?room_id=1234567890123456789"
 node tiktok.js --live @user
-node tiktok.js --live @user --raw
 ```
 
 ### Options
@@ -123,7 +121,6 @@ node tiktok.js --live @user --raw
 | `-o, --out <file>` | Simpan MP4 ke nama file tertentu |
 | `--custom -c <n>` | Foto carousel: hanya `n` foto pertama (butuh minimal `n` foto; tanpa `--custom` → semua foto). `--custom 5` juga diterima |
 | `--live <room\|url\|@handle>` | Info ruang LIVE; short link & `@handle` di-resolve dari `roomId` di body SSR `/@user` |
-| `--raw` | Cetak URL penuh tanpa pemendekan (default: string >55 char → `https://... (N)` agar baris pendek & nggak pecah saat zoom) |
 | `--search <query>` | Cari video |
 | `-u, --users <nama>` | Cari banyak akun + `id`/`secUid` |
 | `--user <nama>` | 1 profil dari hasil cari nama (tanpa `@`) |

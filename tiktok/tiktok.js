@@ -43,13 +43,6 @@ const getUser = async (name, count = 10) => direct('user', name, String(count));
 const stalk = async (target, count = 10) => direct('stalk', target, String(count));
 const live = async (target) => direct('live', target);
 
-function clipStrings(value) {
-  if (typeof value === 'string' && value.length > 55) return value.slice(0, 20) + '... (' + value.length + ')';
-  if (Array.isArray(value)) return value.map(clipStrings);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clipStrings(v)]));
-  return value;
-}
-
 const HELP = [
   'Media Scraper — ' + AUTHOR,
   '',
@@ -63,7 +56,6 @@ const HELP = [
   '  -m, --meta                 Metadata only',
   '  -o, --out <file>           Output file',
   '      --custom              First -c photos',
-  '      --raw                 Full URLs, no clipping',
   '',
   'Commands:',
   '      --search <query>       Search videos',
@@ -88,7 +80,7 @@ const ALIASES = {
   '-o': 'out', '--out': 'out', '-u': 'users', '--users': 'users',
   '--user': 'user',
   '-s': 'stalk', '--stalk': 'stalk', '--search': 'search', '--download': 'download',
-  '--custom': 'custom', '--live': 'live', '--raw': 'raw',
+  '--custom': 'custom', '--live': 'live',
 };
 
 function parseOptions(argv) {
@@ -98,7 +90,6 @@ function parseOptions(argv) {
     const a = argv[i];
     const cmd = ALIASES[a];
     if (cmd === 'help' || cmd === 'version') opts.cmd = cmd;
-    else if (cmd === 'raw') opts.raw = true;
     else if (cmd === 'meta') opts.meta = true;
     else if (cmd === 'count') opts.count = Number(argv[++i]) || 10;
     else if (cmd === 'out') opts.out = argv[++i];
@@ -156,7 +147,7 @@ if (require.main === module) {
           result = { author: AUTHOR, source: BASE, query: target, count: videos.length, videos };
         }
       }
-      console.log(JSON.stringify(opts.raw ? result : clipStrings(result), null, 2));
+      console.log(JSON.stringify(result, null, 2));
     } catch (err) {
       console.error(JSON.stringify({ author: AUTHOR, error: err.message }, null, 2));
       process.exitCode = 1;
