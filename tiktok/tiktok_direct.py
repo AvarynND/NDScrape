@@ -440,7 +440,7 @@ def stalk_by_name(session, base, name, count=10):
     return stalk(session, base, f'@{users[0]["uniqueId"]}', count)
 
 
-def live_likes(username, wait=8):
+def live_likes(username, wait=25):
     try:
         from piratetok_live import TikTokLiveClient, EventType
     except ImportError:
