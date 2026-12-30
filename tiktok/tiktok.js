@@ -41,6 +41,7 @@ const downloadVideo = async (input, outFile = '', kind = 'auto', custom = '') =>
 const searchUsers = async (name, count = 10) => direct('users', name, String(count));
 const getUser = async (name, count = 10) => direct('user', name, String(count));
 const stalk = async (target, count = 10) => direct('stalk', target, String(count));
+const live = async (target) => direct('live', target);
 
 const HELP = [
   'Media Scraper — ' + AUTHOR,
@@ -62,12 +63,14 @@ const HELP = [
   '  -u, --users <name>         Search accounts',
   '      --user <name>          Profile by name',
   '  -s, --stalk <@user|id>     Profile by handle or ID',
+  '      --live <room|url>      LIVE room info',
   '',
   'Examples:',
   '  node tiktok.js "query" -c 5',
   '  node tiktok.js --download "url"',
   '  node tiktok.js --download "url" --custom -c 5',
   '  node tiktok.js --stalk @handle -c 3',
+  '  node tiktok.js --live 7164947213481691905',
 ].join('\n');
 
 const ALIASES = {
@@ -76,7 +79,7 @@ const ALIASES = {
   '-o': 'out', '--out': 'out', '-u': 'users', '--users': 'users',
   '--user': 'user',
   '-s': 'stalk', '--stalk': 'stalk', '--search': 'search', '--download': 'download',
-  '--custom': 'custom',
+  '--custom': 'custom', '--live': 'live',
 };
 
 function parseOptions(argv) {
@@ -93,7 +96,7 @@ function parseOptions(argv) {
       opts.custom = true;
       if (argv[i + 1] && /^\d+$/.test(argv[i + 1])) opts.customValue = argv[++i];
     }
-    else if (cmd === 'users' || cmd === 'user' || cmd === 'stalk' || cmd === 'search' || cmd === 'download') {
+    else if (cmd === 'users' || cmd === 'user' || cmd === 'stalk' || cmd === 'search' || cmd === 'download' || cmd === 'live') {
       opts.cmd = cmd;
       if (argv[i + 1] && !ALIASES[argv[i + 1]]) opts.target = argv[++i];
     } else rest.push(a);
@@ -103,7 +106,7 @@ function parseOptions(argv) {
 
 const downloadMedia = downloadVideo;
 
-module.exports = { AUTHOR, BASE, HELP, ALIASES, parseOptions, direct, searchVideos, getMetadata, downloadVideo, downloadMedia, searchUsers, getUser, stalk };
+module.exports = { AUTHOR, BASE, HELP, ALIASES, parseOptions, direct, searchVideos, getMetadata, downloadVideo, downloadMedia, searchUsers, getUser, stalk, live };
 
 if (require.main === module) {
   const { opts, rest } = parseOptions(process.argv.slice(2));
@@ -123,6 +126,8 @@ if (require.main === module) {
         result = { author: AUTHOR, source: BASE, ...(await direct('user', target, String(opts.count))) };
       } else if (opts.cmd === 'stalk') {
         result = { author: AUTHOR, source: BASE, ...(await stalk(target, opts.count)) };
+      } else if (opts.cmd === 'live') {
+        result = { author: AUTHOR, source: BASE, ...(await live(target)) };
       } else if (opts.cmd === 'download') {
         result = { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind, custom)) };
       } else if (opts.cmd === 'search') {

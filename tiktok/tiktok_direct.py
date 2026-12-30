@@ -4,7 +4,7 @@ Uses curl_cffi (Chrome TLS impersonation) + tiktok_signer.py (webmssdk 2.0.0.561
 pure-Python signer, Apache-2.0 from Evil0ctal/Douyin_TikTok_Download_API).
 Modes: search <keyword> [count] | detail <url|id>
        download <url|id> [out|type] [type] [custom]   (auto | video | photo | audio; custom = first n photos)
-       users <name> [count] | stalk <@user|id> [count]
+       users <name> [count] | stalk <@user|id> [count] | live <room_id|url|@handle>
 Returns compact metadata (no timestamps). Called by tiktok.js.
 """
 
@@ -21,8 +21,10 @@ import tiktok_signer as signer
 UA = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
 WWW = 'https://www.tiktok.com'
+WEBCAST = 'https://webcast.tiktok.com'
 UNIVERSAL = re.compile(r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', re.S)
 VIDEO_ID = re.compile(r'\d{15,22}')
+ROOM_ID = re.compile(r'room[_-]?[iI]d[=:"\\\s]+"?(\d{15,22})', re.I)
 CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache')
 CACHE_FILE = os.path.join(CACHE_DIR, 'cache_file')
 CACHE_TTL = 15 * 60
@@ -437,11 +439,69 @@ def stalk_by_name(session, base, name, count=10):
     return stalk(session, base, f'@{users[0]["uniqueId"]}', count)
 
 
+def live(session, base, raw):
+    target = str(raw or '').strip()
+    match = ROOM_ID.search(target)
+    room_id = match.group(1) if match else (target if target.isdigit() else '')
+    if not room_id:
+        handle = target.split('/@')[-1].split('/')[0].lstrip('@') if '/@' in target else target.lstrip('@')
+        page = session.get(f'{WWW}/@{handle}/live', headers={'accept-language': 'en-US,en;q=0.9'}, timeout=30)
+        html = page.text or ''
+        if 'slardarClient' in html or 'waf-aiso' in html:
+            raise RuntimeError('live_waf_challenge')
+        match = ROOM_ID.search(html)
+        room_id = match.group(1) if match else ''
+    if not room_id:
+        raise RuntimeError('live_room_missing')
+    res = session.get(WEBCAST + '/webcast/room/info/',
+                      params={'aid': '1988', 'room_id': room_id}, timeout=30)
+    try:
+        data = res.json()
+    except ValueError:
+        raise RuntimeError('live_empty_response')
+    if data.get('status_code') != 0:
+        raise RuntimeError('live_room_not_found')
+    x = data.get('data') or {}
+    o = x.get('owner') or {}
+    st = x.get('stats') or {}
+    su = x.get('stream_url') or {}
+    live_now = int(x.get('status') or 0) == 2
+    stream_url = ''
+    if live_now:
+        pull = ((su.get('live_core_sdk_data') or {}).get('pull_data') or {}).get('stream_data') or ''
+        try:
+            q = ((json.loads(pull).get('data') or {}).get('origin') or {}).get('main') or {}
+            stream_url = q.get('flv') or q.get('hls') or ''
+        except ValueError:
+            pass
+        if not stream_url:
+            flv = su.get('flv_pull_url') or {}
+            stream_url = flv.get('FULL_HD1') or flv.get('ORIGION') or su.get('hls_pull_url') or ''
+    av = o.get('avatar_large') or o.get('avatar_medium') or o.get('avatar_thumb') or {}
+    cov = x.get('cover') or {}
+    return {
+        'status': 200,
+        'live': live_now,
+        'id': str(x.get('id_str') or room_id),
+        'title': x.get('title') or x.get('short_title') or '',
+        'username': o.get('display_id') or '',
+        'nickname': o.get('nickname') or '',
+        'avatar': (av.get('url_list') or [''])[0] if isinstance(av, dict) else '',
+        'cover': (cov.get('url_list') or [''])[0] if isinstance(cov, dict) else (cov.get('uri') or ''),
+        'viewers': fmt_count(x.get('user_count') or st.get('watch_user_count')),
+        'likes': fmt_count(x.get('like_count') or st.get('digg_count')),
+        'comments': fmt_count(st.get('comment_count')),
+        'shares': fmt_count(st.get('share_count')),
+        'shareUrl': x.get('share_url') or '',
+        'streamUrl': stream_url,
+    }
+
+
 if __name__ == '__main__':
     mode = sys.argv[1] if len(sys.argv) > 1 else ''
     args = sys.argv[2:]
-    if mode not in ('search', 'detail', 'download', 'users', 'stalk', 'user') or not args:
-        print('usage: python3 tiktok_direct.py <search|detail|download|users|stalk|user> <arg> [arg]', file=sys.stderr)
+    if mode not in ('search', 'detail', 'download', 'users', 'stalk', 'user', 'live') or not args:
+        print('usage: python3 tiktok_direct.py <search|detail|download|users|stalk|user|live> <arg> [arg]', file=sys.stderr)
         sys.exit(1)
     session, base = boot()
     n = int(args[1]) if len(args) > 1 and args[1].isdigit() else 10
@@ -461,13 +521,17 @@ if __name__ == '__main__':
             return search_users(sess, cfg, args[0], n)
         if mode == 'user':
             return stalk_by_name(sess, cfg, args[0], n)
+        if mode == 'live':
+            return live(sess, cfg, args[0])
         return stalk(sess, cfg, args[0], n)
     try:
         out = run(session, base)
     except RuntimeError as err:
         if str(err) in ('photo_missing', 'playAddr_missing', 'audio_missing',
                         'media_missing', 'item_not_found', 'media_download_failed',
-                        'photo_count_insufficient', 'custom_photo_only'):
+                        'photo_count_insufficient', 'custom_photo_only',
+                        'live_waf_challenge', 'live_room_missing',
+                        'live_room_not_found', 'live_empty_response'):
             print(err, file=sys.stderr)
             sys.exit(1)
         if not any(k in str(err) for k in ('empty', 'throttled')):
