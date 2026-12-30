@@ -495,7 +495,9 @@ def live(session, base, raw):
             stream_url = next(iter(flv.values()), '') or su.get('hls_pull_url') or ''
     av = o.get('avatar_large') or o.get('avatar_medium') or o.get('avatar_thumb') or {}
     cov = x.get('cover') or {}
-    gifts = st.get('fan_ticket') or sum(t.get('fan_ticket') or 0 for t in (x.get('top_fans') or []))
+    top_fans = x.get('top_fans') or []
+    gifts = st.get('fan_ticket') or sum(t.get('fan_ticket') or 0 for t in top_fans)
+    gift_senders = st.get('gift_uv_count') or sum(1 for t in top_fans if (t.get('fan_ticket') or 0) > 0)
     return {
         'status': 200,
         'live': live_now,
@@ -513,7 +515,7 @@ def live(session, base, raw):
         'followers': fmt_count((o.get('follow_info') or {}).get('follower_count')),
         'followersGained': fmt_count(st.get('follow_count')),
         'gifts': fmt_count(gifts),
-        'giftSenders': fmt_count(st.get('gift_uv_count')),
+        'giftSenders': fmt_count(gift_senders),
         'shareUrl': x.get('share_url') or '',
         'streamUrl': stream_url,
     }

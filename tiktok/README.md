@@ -236,7 +236,7 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
   "followers": "1.9K",
   "followersGained": "1",
   "gifts": "3",
-  "giftSenders": "0",
+  "giftSenders": "3",
   "shareUrl": "https://m.tiktok.com/share/live/1234567890123456789/?language=en",
   "streamUrl": "https://pull-flv-....flv?expire=..."
 }
@@ -244,7 +244,8 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
 
 - `viewers` = penonton saat ini, `totalViewers` = total yang pernah masuk
 - `followers` = total follower host, `followersGained` = follower baru selama live (`stats.follow_count`)
-- `gifts` = fan ticket / gift dari `stats.fan_ticket` atau akumulasi `top_fans`, `giftSenders` = `stats.gift_uv_count` (bisa `0` walau `gifts` > 0 saat TikTok tidak mengisi field ini)
+- `gifts` = fan ticket / gift dari `stats.fan_ticket` atau akumulasi `top_fans`, `giftSenders` = `stats.gift_uv_count` atau jumlah `top_fans` yang memberi
+- `likes` bisa `0` walau penonton banyak: endpoint anonim `webcast/room/info/` tidak menerima counter like live (semua field `like_count` / `digg_count` di body asli memang `0`)
 
 ### Download — Audio (`audio`)
 
