@@ -183,7 +183,7 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
 
 ### Download — Foto (`auto` / `photo`)
 
-`photos` siap langsung dikirim bot sebagai carousel (`sendMediaGroup`), `files` untuk upload dari disk:
+`photos` siap langsung dikirim bot sebagai carousel (`sendMediaGroup`), `files` untuk upload dari disk. **Semua foto dikembalikan tanpa batas jumlah / tanpa pemotongan** — bot yang memecah pengiriman sesuai batas platformnya:
 
 ```json
 {
