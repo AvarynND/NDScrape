@@ -51,10 +51,10 @@ const HELP = [
   'Options:',
   '  -h, --help                 Show this help',
   '  -v, --version              Version and author',
-  '  -c, --count <n>            Number of results (default: 10)',
+  '  -c, --count <n>            Number of results / --custom photos (default: 10)',
   '  -m, --meta                 Metadata only, no download',
   '  -o, --out <file>           Download to a named file',
-  '      --custom <n>           First n photos only (requires at least n photos)',
+  '      --custom              First -c <n> photos only (requires at least n photos)',
   '',
   'Commands:',
   '      --search <query>       Top results for a query',
@@ -90,7 +90,10 @@ function parseOptions(argv) {
     else if (cmd === 'meta') opts.meta = true;
     else if (cmd === 'count') opts.count = Number(argv[++i]) || 10;
     else if (cmd === 'out') opts.out = argv[++i];
-    else if (cmd === 'custom') opts.custom = argv[++i];
+    else if (cmd === 'custom') {
+      opts.custom = true;
+      if (argv[i + 1] && /^\d+$/.test(argv[i + 1])) opts.customValue = argv[++i];
+    }
     else if (cmd === 'users' || cmd === 'user' || cmd === 'stalk' || cmd === 'search' || cmd === 'download') {
       opts.cmd = cmd;
       if (argv[i + 1] && !ALIASES[argv[i + 1]]) opts.target = argv[++i];
@@ -109,6 +112,7 @@ if (require.main === module) {
   if (opts.cmd === 'version') { console.log(`tiktok.js 1.0.0 — ${AUTHOR}`); process.exit(0); }
   const target = opts.target || rest[0];
   const kind = rest.find((a) => ['video', 'photo', 'audio'].includes(a)) || 'auto';
+  const custom = opts.custom ? String(opts.customValue || opts.count) : '';
   if (!target && !opts.cmd) { console.error(HELP); process.exit(1); }
   (async () => {
     try {
@@ -121,7 +125,7 @@ if (require.main === module) {
       } else if (opts.cmd === 'stalk') {
         result = { author: AUTHOR, source: BASE, ...(await stalk(target, opts.count)) };
       } else if (opts.cmd === 'download') {
-        result = { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind, opts.custom || '')) };
+        result = { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind, custom)) };
       } else if (opts.cmd === 'search') {
         const videos = await searchVideos(target, opts.count);
         result = { author: AUTHOR, source: BASE, query: target, count: videos.length, videos };
@@ -132,7 +136,7 @@ if (require.main === module) {
         if (isVideo) {
           result = opts.meta
             ? { author: AUTHOR, source: BASE, video: await getMetadata(target) }
-            : { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind, opts.custom || '')) };
+            : { author: AUTHOR, source: BASE, ...(await downloadVideo(target, opts.out || '', kind, custom)) };
         } else {
           const videos = await searchVideos(target, opts.count);
           result = { author: AUTHOR, source: BASE, query: target, count: videos.length, videos };
