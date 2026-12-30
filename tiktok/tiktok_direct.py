@@ -4,7 +4,7 @@ Uses curl_cffi (Chrome TLS impersonation) + tiktok_signer.py (webmssdk 2.0.0.561
 pure-Python signer, Apache-2.0 from Evil0ctal/Douyin_TikTok_Download_API).
 Modes: search <keyword> [count] | detail <url|id>
        download <url|id> [out|type] [type] [custom]   (auto | video | photo | audio; custom = first n photos)
-       users <name> [count] | stalk <@user|id> [count] | live <room_id|url>
+       users <name> [count] | stalk <@user|id> [count] | live <room_id|url|@handle>
 Returns compact metadata (no timestamps). Called by tiktok.js.
 """
 
@@ -24,7 +24,7 @@ WWW = 'https://www.tiktok.com'
 WEBCAST = 'https://webcast.tiktok.com'
 UNIVERSAL = re.compile(r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', re.S)
 VIDEO_ID = re.compile(r'\d{15,22}')
-ROOM_ID = re.compile(r'room[_-]?[iI]d[=:"\\\s]+"?(\d{15,22})', re.I)
+ROOM_ID = re.compile(r'room[_-]?id[=:"\\\s]+"?(\d{15,22})', re.I)
 CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.cache')
 CACHE_FILE = os.path.join(CACHE_DIR, 'cache_file')
 CACHE_TTL = 15 * 60
@@ -443,6 +443,12 @@ def live(session, base, raw):
     target = str(raw or '').strip()
     match = ROOM_ID.search(target)
     room_id = match.group(1) if match else (target if target.isdigit() else '')
+    if not room_id:
+        handle = target.split('/@')[-1].split('/')[0].lstrip('@') if '/@' in target else target.lstrip('@')
+        if handle:
+            page = session.get(f'{WWW}/@{handle}/live', headers={'accept-language': 'en-US,en;q=0.9'}, timeout=30)
+            match = ROOM_ID.search(page.text or '')
+            room_id = match.group(1) if match else ''
     if not room_id:
         raise RuntimeError('live_room_missing')
     res = session.get(WEBCAST + '/webcast/room/info/',
