@@ -223,7 +223,7 @@ Sumber `music.playUrl`. Ekstensi file `.m4a` kalau CDN mengembalikan `video/mp4`
 }
 ```
 
-Error selalu dicetak sebagai JSON di stderr dengan exit code `1` (mis. `photo_missing`, `playAddr_missing`, `audio_missing`, `photo_count_insufficient`, `custom_photo_only`).
+Semua hasil & error dicetak sebagai **satu baris JSON** (tanpa indentasi) di stdout / stderr dengan exit code `1` saat error (mis. `photo_missing`, `playAddr_missing`, `audio_missing`, `photo_count_insufficient`, `custom_photo_only`). Contoh di bawah diformat rapi agar mudah dibaca.
 
 `total` = jumlah foto asli di carousel, `count` = jumlah foto yang dikembalikan (`--custom -c <n>` memotong ke `n` pertama; tanpa `--custom` keduanya sama).
 
