@@ -36,11 +36,6 @@ node tiktok.js -v
 
 Kalau `ModuleNotFoundError: No module named 'curl_cffi'` muncul saat scraping, berarti langkah `pip install curl_cffi` belum jalan di `python3` yang dipakai `tiktok.js` (`spawn('python3', ...)`).
 
-**Opsional (total likes LIVE):**
-```bash
-python3 -m pip install piratetok-live-py --break-system-packages
-```
-Tanpa paket ini, `--live` tetap jalan tapi `likes` jatuh ke `0` dari endpoint HTTP. Dengan paket ini, `likes` diambil dari WebSocket `LikeEvent.total` (tanpa login / tanpa signing server pihak ketiga).
 
 ## Features
 
@@ -234,14 +229,14 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
   "nickname": "User",
   "avatar": "https://...",
   "cover": "https://...",
-  "viewers": "1.7K",
-  "totalViewers": "8.7M",
-  "likes": "4.2M",
+  "viewers": "13",
+  "totalViewers": "389",
+  "likes": "0",
   "comments": "0",
   "shares": "0",
-  "followers": "5.4M",
+  "followers": "1.9K",
   "followersGained": "1",
-  "gifts": "3.6K",
+  "gifts": "3",
   "giftSenders": "3",
   "shareUrl": "https://m.tiktok.com/share/live/1234567890123456789/?language=en",
   "streamUrl": "https://pull-flv-....flv?expire=..."
@@ -250,9 +245,8 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
 
 - `viewers` = penonton saat ini, `totalViewers` = total yang pernah masuk
 - `followers` = total follower host, `followersGained` = follower baru selama live (`stats.follow_count`)
-- `gifts` = `room_fan_ticket_count` dari WS (atau `stats.fan_ticket` / akumulasi `top_fans`), `giftSenders` = `stats.gift_uv_count` atau jumlah `top_fans` yang memberi
-- `likes` & `shares` = total kumulatif saat itu dari WS (`LikeEvent.total`, `SocialMessage.share_count`), tunggu maksimal 25 detik (butuh `piratetok-live-py`); tanpa event/ paket → `0` dari body HTTP
-- `comments` tetap `0` untuk sesi anonim: TikTok tidak mengirim total komentar kumulatif di HTTP maupun WS tanpa login; `followers`, `followersGained`, `viewers`, `totalViewers` sudah snapshot saat itu
+- `gifts` = `stats.fan_ticket` atau akumulasi `top_fans`, `giftSenders` = `stats.gift_uv_count` atau jumlah `top_fans` yang memberi
+- `likes`, `comments`, `shares` = `0` pada sesi anonim: `webcast/room/info/` tidak mengisi counter tersebut tanpa login
 
 ### Download — Audio (`audio`)
 
