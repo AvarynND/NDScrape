@@ -36,6 +36,12 @@ node tiktok.js -v
 
 Kalau `ModuleNotFoundError: No module named 'curl_cffi'` muncul saat scraping, berarti langkah `pip install curl_cffi` belum jalan di `python3` yang dipakai `tiktok.js` (`spawn('python3', ...)`).
 
+**Opsional (total likes LIVE):**
+```bash
+python3 -m pip install piratetok-live-py --break-system-packages
+```
+Tanpa paket ini, `--live` tetap jalan tapi `likes` jatuh ke `0` dari endpoint HTTP. Dengan paket ini, `likes` diambil dari WebSocket `LikeEvent.total` (tanpa login / tanpa signing server pihak ketiga).
+
 ## Features
 
 - `--search <kata kunci>` — cari video teratas + metadata lengkap
@@ -228,14 +234,14 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
   "nickname": "User",
   "avatar": "https://...",
   "cover": "https://...",
-  "viewers": "13",
-  "totalViewers": "389",
-  "likes": "0",
+  "viewers": "1.7K",
+  "totalViewers": "8.7M",
+  "likes": "4.2M",
   "comments": "0",
   "shares": "0",
-  "followers": "1.9K",
+  "followers": "5.4M",
   "followersGained": "1",
-  "gifts": "3",
+  "gifts": "3.6K",
   "giftSenders": "3",
   "shareUrl": "https://m.tiktok.com/share/live/1234567890123456789/?language=en",
   "streamUrl": "https://pull-flv-....flv?expire=..."
@@ -245,7 +251,7 @@ Perbedaan penting: **`-s/--stalk`** mencocokkan `@username`/ID/secUid secara **p
 - `viewers` = penonton saat ini, `totalViewers` = total yang pernah masuk
 - `followers` = total follower host, `followersGained` = follower baru selama live (`stats.follow_count`)
 - `gifts` = fan ticket / gift dari `stats.fan_ticket` atau akumulasi `top_fans`, `giftSenders` = `stats.gift_uv_count` atau jumlah `top_fans` yang memberi
-- `likes` bisa `0` walau penonton banyak: endpoint anonim `webcast/room/info/` tidak menerima counter like live (semua field `like_count` / `digg_count` di body asli memang `0`)
+- `likes` diambil dari WebSocket `LikeEvent.total` (butuh `piratetok-live-py`, maksimal tunggu 8 detik). Tanpa paket itu atau kalau belum ada like masuk, `likes` = `0` dari body HTTP
 
 ### Download — Audio (`audio`)
 

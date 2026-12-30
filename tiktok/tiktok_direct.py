@@ -8,6 +8,7 @@ Modes: search <keyword> [count] | detail <url|id>
 Returns compact metadata (no timestamps). Called by tiktok.js.
 """
 
+import asyncio
 import json
 import os
 import re
@@ -439,6 +440,31 @@ def stalk_by_name(session, base, name, count=10):
     return stalk(session, base, f'@{users[0]["uniqueId"]}', count)
 
 
+def live_likes(username, wait=8):
+    try:
+        from piratetok_live import TikTokLiveClient, EventType
+    except ImportError:
+        return None
+    total = [None]
+    async def run():
+        client = TikTokLiveClient(username)
+        @client.on(EventType.like)
+        def on_like(evt):
+            value = evt.data.get('total')
+            if value is not None:
+                total[0] = int(value)
+                client.disconnect()
+        try:
+            await asyncio.wait_for(client.connect(), timeout=wait)
+        except Exception:
+            pass
+    try:
+        asyncio.run(run())
+    except Exception:
+        pass
+    return total[0]
+
+
 def live(session, base, raw):
     target = str(raw or '').strip()
     match = ROOM_ID.search(target)
@@ -498,6 +524,11 @@ def live(session, base, raw):
     top_fans = x.get('top_fans') or []
     gifts = st.get('fan_ticket') or sum(t.get('fan_ticket') or 0 for t in top_fans)
     gift_senders = st.get('gift_uv_count') or sum(1 for t in top_fans if (t.get('fan_ticket') or 0) > 0)
+    likes = fmt_count(x.get('like_count') or st.get('like_count') or st.get('digg_count'))
+    if live_now and (o.get('display_id') or ''):
+        ws_likes = live_likes(o['display_id'])
+        if ws_likes is not None:
+            likes = fmt_count(ws_likes)
     return {
         'status': 200,
         'live': live_now,
@@ -509,7 +540,7 @@ def live(session, base, raw):
         'cover': (cov.get('url_list') or [''])[0] if isinstance(cov, dict) else (cov.get('uri') or ''),
         'viewers': fmt_count(x.get('user_count') or st.get('watch_user_count')),
         'totalViewers': fmt_count(st.get('total_user')),
-        'likes': fmt_count(x.get('like_count') or st.get('like_count') or st.get('digg_count')),
+        'likes': likes,
         'comments': fmt_count(st.get('comment_count')),
         'shares': fmt_count(st.get('share_count')),
         'followers': fmt_count((o.get('follow_info') or {}).get('follower_count')),
