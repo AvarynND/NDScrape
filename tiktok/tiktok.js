@@ -141,9 +141,9 @@ if (require.main === module) {
           result = { author: AUTHOR, source: BASE, query: target, count: videos.length, videos };
         }
       }
-      console.log(JSON.stringify(result));
+      console.log(JSON.stringify(result, null, 2));
     } catch (err) {
-      console.error(JSON.stringify({ author: AUTHOR, error: err.message }));
+      console.error(JSON.stringify({ author: AUTHOR, error: err.message }, null, 2));
       process.exitCode = 1;
     }
   })();
