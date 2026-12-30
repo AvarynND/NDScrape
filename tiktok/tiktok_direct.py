@@ -443,12 +443,26 @@ def live(session, base, raw):
     target = str(raw or '').strip()
     match = ROOM_ID.search(target)
     room_id = match.group(1) if match else (target if target.isdigit() else '')
-    if not room_id:
-        handle = target.split('/@')[-1].split('/')[0].lstrip('@') if '/@' in target else target.lstrip('@')
-        if handle:
-            page = session.get(f'{WWW}/@{handle}/live', headers={'accept-language': 'en-US,en;q=0.9'}, timeout=30)
-            match = ROOM_ID.search(page.text or '')
+    url = target
+    if not room_id and re.search(r'(?:vm|vt|m|lite)\.tiktok\.com/|tiktok\.com/t/[A-Za-z0-9_-]+', target, re.I):
+        try:
+            url = session.get(target, timeout=20, allow_redirects=True).url or target
+            match = ROOM_ID.search(url)
             room_id = match.group(1) if match else ''
+        except Exception:
+            pass
+    if not room_id:
+        m = re.search(r'/@([A-Za-z0-9_.-]+)', url)
+        handle = m.group(1) if m else (target.lstrip('@') if re.fullmatch(r'@?[A-Za-z0-9_.-]+', target) else '')
+        if handle:
+            page = session.get(f'{WWW}/@{handle}', headers={'accept-language': 'en-US,en;q=0.9'}, timeout=30)
+            body = page.text or ''
+            match = UNIVERSAL.search(body)
+            scope = json.loads(match.group(1)).get('__DEFAULT_SCOPE__', {}) if match else {}
+            room_id = str((scope.get('webapp.user-detail') or {}).get('userInfo', {}).get('user', {}).get('roomId') or '')
+            if not room_id:
+                match = ROOM_ID.search(body)
+                room_id = match.group(1) if match else ''
     if not room_id:
         raise RuntimeError('live_room_missing')
     res = session.get(WEBCAST + '/webcast/room/info/',
@@ -468,13 +482,17 @@ def live(session, base, raw):
     if live_now:
         pull = ((su.get('live_core_sdk_data') or {}).get('pull_data') or {}).get('stream_data') or ''
         try:
-            q = ((json.loads(pull).get('data') or {}).get('origin') or {}).get('main') or {}
-            stream_url = q.get('flv') or q.get('hls') or ''
+            qualities = json.loads(pull).get('data') or {}
+            for key in ('origin', 'hd', 'ao'):
+                q = (qualities.get(key) or {}).get('main') or {}
+                stream_url = q.get('flv') or q.get('hls') or ''
+                if stream_url:
+                    break
         except ValueError:
             pass
         if not stream_url:
             flv = su.get('flv_pull_url') or {}
-            stream_url = flv.get('FULL_HD1') or flv.get('ORIGION') or su.get('hls_pull_url') or ''
+            stream_url = next(iter(flv.values()), '') or su.get('hls_pull_url') or ''
     av = o.get('avatar_large') or o.get('avatar_medium') or o.get('avatar_thumb') or {}
     cov = x.get('cover') or {}
     return {
