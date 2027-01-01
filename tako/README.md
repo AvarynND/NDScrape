@@ -1,10 +1,10 @@
-# tako.js — Scraper & Gift QR Tako.id
+# tako.js — Tako.id Scraper & Gift QR
 
 Scraper info hadiah kreator dari **tako.id** sekaligus pembuat permintaan hadiah (QR QRIS / link GoPay / PayPal).
 
 **Author:** AvarynDev
 
-## Dua File — Baca Dulu
+## Two Files — Read First
 
 | File | Transport | Kebutuhan |
 |---|---|---|
@@ -18,7 +18,7 @@ cp tako.js.backup tako.js      # atau langsung: node tako.js.backup --search @ta
 python3 -m pip install curl_cffi
 ```
 
-## Perintah
+## Commands
 
 ```bash
 node tako.js --search <@username> [options]   # stalk info hadiah kreator
@@ -42,7 +42,7 @@ node tako.js --setup                          # auto-detect cookie.txt & simpan 
 | `--table` | Cetak ringkasan singkat |
 | `-o, --out <file>` | Tulis JSON ke file |
 
-## Contoh
+## Examples
 
 ```bash
 node tako.js --setup
@@ -51,7 +51,7 @@ node tako.js --send @tako --from Avaryn --email a@b.c private \
     --message "Hi" --amount 5000 --country indonesia --method Qris
 ```
 
-## Cookie & PayPal
+## Cookies & PayPal
 
 `Qris` dan `GoPay` jalan tanpa login. **PayPal mewajibkan akun Tako yang sudah login**:
 
@@ -61,7 +61,7 @@ node tako.js --send @tako --from Avaryn --email a@b.c private \
 
 Error dibedakan jelas: `Cookie kurang: tempel cookie di cookie.txt lalu jalankan --setup` atau `Cookie salah / expired: sessionid tidak dikenali (HTTP 204)`.
 
-## Catatan Output
+## Output Notes
 
 - `Qris` → `payment.qrData` (string EMV QRIS; tag `54` = `--amount` persis), `qrUrl` (gambar QR publik di-render dari `qrData`), `paymentUrl` (`https://tako.id/pay/<id>`).
 - `GoPay` → `payment.redirectUrl` (deep link Midtrans; bisa ada biaya gateway).
