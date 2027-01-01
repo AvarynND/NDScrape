@@ -1,48 +1,48 @@
-# tako.js — Tako.id Scraper & Gift QR
+# tako.js — Scraper & Gift QR Tako.id
 
-Scrapes creator gift info from **tako.id** and creates gift payment requests (QRIS QR / GoPay / PayPal link).
+Scraper info hadiah kreator dari **tako.id** sekaligus pembuat permintaan hadiah (QR QRIS / link GoPay / PayPal).
 
 **Author:** AvarynDev
 
-## Two files — read this first
+## Dua File — Baca Dulu
 
-| File | Transport | Requirements |
+| File | Transport | Kebutuhan |
 |---|---|---|
-| **`tako.js`** (primary) | Pure Node.js `fetch` + `FormData` | **Node.js 18+ only** — no Python, no `pip install` |
-| **`tako.js.backup`** (fallback) | Python inline `curl_cffi` (Chrome TLS impersonation) | Node.js 18+ **and** Python 3.10+ with `curl_cffi` |
+| **`tako.js`** (utama) | Node.js `fetch` + `FormData` murni | **Node.js 18+ saja** — tanpa Python, tanpa `pip install` |
+| **`tako.js.backup`** (cadangan) | Python inline `curl_cffi` (Chrome TLS impersonation) | Node.js 18+ **dan** Python 3.10+ dengan `curl_cffi` |
 
-Both files have **the exact same CLI, options, output and features**. `tako.js` is the default: Tako.id currently accepts Node's TLS fingerprint, so it is lighter and faster (zero Python spawn). If Tako.id ever enables stricter TLS/Cloudflare checks and `tako.js` starts returning `403` or empty responses, switch to the backup — identical behavior with Chrome TLS impersonation:
+Keduanya punya **CLI, opsi, output, dan fitur yang persis sama**. `tako.js` adalah pilihan utama: Tako.id saat ini menerima TLS Node, jadi lebih ringan & cepat (tanpa spawn Python). Kalau Tako.id nanti memperketat cek TLS/Cloudflare hingga `tako.js` balas `403` atau kosong, pakai cadangan dengan perilaku identik + Chrome TLS:
 
 ```bash
-cp tako.js.backup tako.js      # or: node tako.js.backup --search @tako --table
+cp tako.js.backup tako.js      # atau langsung: node tako.js.backup --search @tako --table
 python3 -m pip install curl_cffi
 ```
 
-## Commands
+## Perintah
 
 ```bash
-node tako.js --search <@username> [options]   # stalk creator gift info
-node tako.js --send <@username> [options]     # create gift + payment QR / redirect
-node tako.js --setup                          # auto-detect cookie.txt & save .env
+node tako.js --search <@username> [options]   # stalk info hadiah kreator
+node tako.js --send <@username> [options]     # buat hadiah + QR / redirect pembayaran
+node tako.js --setup                          # auto-detect cookie.txt & simpan .env
 ```
 
-**Username is required** — if omitted, prints `Masukan username Tako.id` and exits with code `1`.
+**Username wajib** — kalau kosong, mencetak `Masukan username Tako.id` dan keluar dengan kode `1`.
 
-| Command / Option | Description |
+| Perintah / Opsi | Keterangan |
 |---|---|
-| `--search <@user>` | Creator profile, followers, gift amounts, settings, payment channels |
-| `--send <@user>` | Create gift order, return `qrUrl` / `payment.redirectUrl` / `paymentUrl` |
-| `--setup` | Auto-detect `cookie.txt`, validate against `/api/v1/session`, save `.env` |
-| `--from <name>` | Sender name |
-| `--email <mail>` | Sender email `[public\|private]` (`private` hides email) |
-| `--message <text>` | Gift message (max 200 chars) |
-| `--amount <n>` | Gift amount |
+| `--search <@user>` | Profil kreator, followers, nominal hadiah, setting, kanal pembayaran |
+| `--send <@user>` | Buat order hadiah, balas `qrUrl` / `payment.redirectUrl` / `paymentUrl` |
+| `--setup` | Auto-detect `cookie.txt`, validasi ke `/api/v1/session`, simpan `.env` |
+| `--from <name>` | Nama pengirim |
+| `--email <mail>` | Email pengirim `[public\|private]` (`private` menyembunyikan email) |
+| `--message <text>` | Pesan hadiah (maks 200 karakter) |
+| `--amount <n>` | Nominal hadiah |
 | `--country <name>` | `indonesia`, `us`, `malaysia`, `singapore` |
-| `--method <name>` | `Qris`, `GoPay` or `PayPal` |
-| `--table` | Print a compact list |
-| `-o, --out <file>` | Write JSON to file |
+| `--method <name>` | `Qris`, `GoPay` atau `PayPal` |
+| `--table` | Cetak ringkasan singkat |
+| `-o, --out <file>` | Tulis JSON ke file |
 
-## Examples
+## Contoh
 
 ```bash
 node tako.js --setup
@@ -51,21 +51,21 @@ node tako.js --send @tako --from Avaryn --email a@b.c private \
     --message "Hi" --amount 5000 --country indonesia --method Qris
 ```
 
-## Cookies & PayPal
+## Cookie & PayPal
 
-`Qris` and `GoPay` work anonymously. **PayPal requires a logged-in Tako account**:
+`Qris` dan `GoPay` jalan tanpa login. **PayPal mewajibkan akun Tako yang sudah login**:
 
-1. Paste your browser cookie into `tako/cookie.txt` (raw `sessionid=...; tt-target-idc=...`, a cookie string, or Netscape `cookies.txt`)
-2. Run `node tako.js --setup` — validates the cookie via `/api/v1/session` and saves `tako/.env` (`0600`)
-3. `--send ... --method PayPal` now uses that cookie automatically
+1. Tempel cookie browser kamu ke `tako/cookie.txt` (format `sessionid=...; tt-target-idc=...`, string cookie, atau `cookies.txt` Netscape)
+2. Jalankan `node tako.js --setup` — memvalidasi cookie lewat `/api/v1/session` lalu menyimpan `tako/.env` (mode `0600`)
+3. `--send ... --method PayPal` otomatis memakai cookie itu
 
-Errors are explicit: `Cookie kurang: tempel cookie di cookie.txt lalu jalankan --setup` or `Cookie salah / expired: sessionid tidak dikenali (HTTP 204)`.
+Error dibedakan jelas: `Cookie kurang: tempel cookie di cookie.txt lalu jalankan --setup` atau `Cookie salah / expired: sessionid tidak dikenali (HTTP 204)`.
 
-## Output notes
+## Catatan Output
 
-- `Qris` → `payment.qrData` (EMV QRIS string; tag `54` = exact `--amount`), `qrUrl` (public QR image rendered from `qrData`), `paymentUrl` (`https://tako.id/pay/<id>`).
-- `GoPay` → `payment.redirectUrl` (Midtrans deep link; may include a gateway fee).
-- `PayPal` → `payment.redirectUrl` with session cookie, otherwise clear error.
-- Tako / Asteripay / Xendit do **not** host a QR image URL; `qrUrl` renders `qrData` via a public QR service.
-- Creating a gift creates an **unpaid order**; Tako rate-limits ~45s between orders from the same IP.
-- `.env`, `cookie.txt`, `cookies.txt`, and `.media/` are gitignored.
+- `Qris` → `payment.qrData` (string EMV QRIS; tag `54` = `--amount` persis), `qrUrl` (gambar QR publik di-render dari `qrData`), `paymentUrl` (`https://tako.id/pay/<id>`).
+- `GoPay` → `payment.redirectUrl` (deep link Midtrans; bisa ada biaya gateway).
+- `PayPal` → `payment.redirectUrl` bila ada sesi login, jika tidak error jelas.
+- Tako / Asteripay / Xendit **tidak menyediakan URL gambar QR**; `qrUrl` hanya me-render `qrData` lewat layanan QR publik.
+- Membuat hadiah = **order unpaid**; Tako membatasi ~45 detik antar order dari IP sama.
+- `.env`, `cookie.txt`, `cookies.txt`, dan `.media/` masuk `.gitignore`.
