@@ -9,11 +9,12 @@ Scrapers by **AvarynDev**.
 | [spotify](spotify/) | Spotify track & album metadata, search, 30s preview, full MP3 via `@distube/ytdl-core` |
 | [spotisaver](spotisaver/) | Spotify playlist/album/track metadata, MP3 & ZIP downloader via spotisaver.net |
 | [fruityblox](fruityblox/) | Blox Fruits full item details, dealer stock, values, market & volume chart — Node.js + Python `curl_cffi` |
+| [tako](tako/) | Tako.id creator gift info, gift requests & QRIS QR — pure Node.js `fetch` (with Python `curl_cffi` backup) |
 
 ## Requirements
 
-- Node.js 18+ for `duckai`, `spotify`, and the `tiktok` CLI
-- Python 3.10+ with `curl_cffi` for `tiktok` and `fruityblox`
+- Node.js 18+ for `duckai`, `spotify`, `tiktok`, and `tako`
+- Python 3.10+ with `curl_cffi` for `tiktok`, `fruityblox`, and `tako/tako.js.backup` (optional fallback)
 - `npm install` in `spotify/` for `@distube/ytdl-core` (full MP3 download)
 
 See each folder's README for options and examples.
