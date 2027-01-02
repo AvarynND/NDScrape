@@ -10,6 +10,7 @@ Scrapers by **AvarynDev**.
 | [spotisaver](spotisaver/) | Spotify playlist/album/track metadata, MP3 & ZIP downloader via spotisaver.net |
 | [fruityblox](fruityblox/) | Blox Fruits full item details, dealer stock, values, market & volume chart — Node.js + Python `curl_cffi` |
 | [tako](tako/) | Tako.id creator gift info, gift requests & QRIS QR — pure Node.js `fetch` (with Python `curl_cffi` backup) |
+| [zenzxz](zenzxz/) | Upload file ke cdn.zenzxz.me & dapat direct link — pure Node.js `fetch`, zero dependency |
 
 ## Requirements
 
